@@ -22,7 +22,7 @@ final class TCPSocket: @unchecked Sendable {
     init(fd: Int32, peer: String = "") {
         self.fd = fd
         self.peer = peer
-        var reuse: Int32 = 1
+        var on: Int32 = 1
         setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
         setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &on, socklen_t(MemoryLayout<Int32>.size))
     }
