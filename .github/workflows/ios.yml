@@ -1,0 +1,34 @@
+name: ios
+
+on:
+  push:
+    branches: [main, "feat/**", "ci/**", "claude/**"]
+    paths: ["ios/**", "android/core/**", ".github/workflows/ios.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["ios/**", "android/core/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode
+        run: ls -d /Applications/Xcode*.app; xcodebuild -version; xcodebuild -showsdks | grep -i ios
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: android/core
+          key: ios
+      - run: ios/scripts/build-native.sh
