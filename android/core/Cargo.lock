@@ -151,6 +151,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "easyscanner-ios"
+version = "0.1.0"
+dependencies = [
+ "easyscanner-engine",
+ "log",
+]
+
+[[package]]
 name = "easyscanner-jni"
 version = "0.1.0"
 dependencies = [
