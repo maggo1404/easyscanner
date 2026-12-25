@@ -29,7 +29,9 @@ against a phone.
 
 - HTTP/1.1 on the phone's Wi-Fi IPv4 address and nowhere else, only while
   the mode is on. Port 8080 unless Settings say another (1024–65535). The
-  listener follows the phone to another access point.
+  listener follows the phone to another access point. On an iPhone the
+  interface can be chosen on the hosted mode's screen (Wi-Fi, its hotspot, a
+  cable, a VPN, all of them); it is never the cellular network's.
 - No credentials. Anyone on that network can use the camera while the mode
   is on.
 - Connections are kept alive. A host should hold one open: a new connection

@@ -9,6 +9,7 @@ struct HostedView: View {
     /// The scan screen's model when it is in reach: it has to give up the camera.
     @Environment(ScanModel.self) private var scan: ScanModel?
     @State private var cameras: [CameraInfo] = []
+    @State private var interfaces: [NetworkInterface] = []
     @State private var live = HostedLive()
     @State private var confirmingStop = false
 
@@ -58,6 +59,7 @@ struct HostedView: View {
         .navigationTitle("Hosted Mode")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { cameras = service.cameras }
+        .task { await watchInterfaces() }
         .task { await watchStream() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("screen-hosted")
@@ -67,6 +69,7 @@ struct HostedView: View {
         Form {
             switchSection
             if running { addressSection }
+            interfaceSection
             cameraSection
             if running {
                 lockSection
@@ -120,7 +123,7 @@ struct HostedView: View {
                 PrimaryActionButton(String(localized: "Start Serving the Camera"), symbol: "play.fill") { start() }
             }
         } footer: {
-            Text("A program on a PC controls this iPhone over Wi-Fi: it locks the camera, takes stills, films and reads the motion sensors. While this is on, the app's own scan stands still.")
+            Text("A program on a PC controls this iPhone over the network: it locks the camera, takes stills, films and reads the motion sensors. While this is on, the app's own scan stands still.")
         }
     }
 
@@ -129,13 +132,35 @@ struct HostedView: View {
             if let address = service.address {
                 HostedAddress(url: "http://\(address)")
             } else {
-                Text("No Wi-Fi address yet")
+                Text("No address yet")
                     .foregroundStyle(.secondary)
             }
         } header: {
             Text("Address")
         } footer: {
             Text("Enter this on the PC as the iPhone's address. Lock the camera, here or from the PC, before a scan.")
+        }
+    }
+
+    private var interfaceSection: some View {
+        Section {
+            Picker("Listen on", selection: Binding(get: { service.listenOn }, set: { service.listenOn = $0 })) {
+                ForEach(ListenOn.allCases) { choice in
+                    Text(verbatim: label(choice)).tag(choice)
+                }
+            }
+            .pickerStyle(.navigationLink)
+            .disabled(on)
+        } header: {
+            Text("Network")
+        } footer: {
+            if on {
+                Text("Stop to choose another interface.")
+            } else if service.listenOn == .vpn || service.listenOn == .all {
+                Text("Everyone in the VPN can use the camera while the mode is on: there is no password.")
+            } else {
+                Text("Automatic uses Wi-Fi, without it the iPhone's hotspot or a cable.")
+            }
         }
     }
 
@@ -223,7 +248,7 @@ struct HostedView: View {
     private var aboutSection: some View {
         Section {
             Label {
-                Text("There is no password: anyone on this Wi-Fi network can use the camera. The iPhone listens on its Wi-Fi address only.")
+                Text("There is no password: anyone who reaches the iPhone on the chosen interface can use the camera. It is never served over the cellular network.")
             } icon: {
                 Image(systemName: "lock.open.trianglebadge.exclamationmark")
                     .foregroundStyle(Theme.warning)
@@ -250,6 +275,29 @@ struct HostedView: View {
 
     private var chosenCamera: String {
         cameras.contains { $0.id == service.cameraId } ? service.cameraId : (cameras.first?.id ?? "")
+    }
+
+    private func label(_ choice: ListenOn) -> String {
+        let name: String
+        switch choice {
+        case .automatic: name = String(localized: "Automatic")
+        case .wifi: name = String(localized: "Wi-Fi")
+        case .hotspot: name = String(localized: "Personal Hotspot")
+        case .wired: name = String(localized: "Cable (USB, Ethernet)")
+        case .vpn: name = String(localized: "VPN")
+        case .all: return String(localized: "All interfaces")
+        }
+        let ips = LocalAddress.addresses(choice, of: interfaces)
+        return name + " · " + (ips.isEmpty ? String(localized: "not connected") : ips.joined(separator: ", "))
+    }
+
+    /// Networks come and go while the screen is open.
+    private func watchInterfaces() async {
+        while !Task.isCancelled {
+            let now = LocalAddress.interfaces()
+            if now != interfaces { interfaces = now }
+            try? await Task.sleep(for: .seconds(2))
+        }
     }
 
     private func label(_ camera: CameraInfo) -> String {

@@ -66,6 +66,7 @@ enum SettingKey {
     static let nodePort = "node_port"
     static let nodeStreamPort = "node_stream_port"
     static let nodeCameraId = "node_camera_id"
+    static let nodeInterface = "node_interface"
 }
 
 /// Everything the Settings screen controls.
@@ -277,6 +278,7 @@ struct AppSettings: Equatable {
         d[SettingKey.nodePort] = 8080
         d[SettingKey.nodeStreamPort] = 8081
         d[SettingKey.nodeCameraId] = ""
+        d[SettingKey.nodeInterface] = ""
         return d
     }
 

@@ -24,7 +24,7 @@ import UIKit
     }
 
     private(set) var phase: Phase = .off
-    /// "192.168.1.20:8080"; nil without a Wi-Fi address.
+    /// "192.168.1.20:8080"; nil without one on the chosen interface.
     private(set) var address: String?
     /// Refreshed once a second while running.
     private(set) var status: HostedCameraState?
@@ -42,6 +42,11 @@ import UIKit
     /// The camera for the PC; "" is the first back camera. Changed while off.
     var cameraId: String = UserDefaults.standard.string(forKey: SettingKey.nodeCameraId) ?? "" {
         didSet { UserDefaults.standard.set(cameraId, forKey: SettingKey.nodeCameraId) }
+    }
+
+    /// The interface to listen on. Changed while off.
+    var listenOn: ListenOn = ListenOn(rawValue: UserDefaults.standard.string(forKey: SettingKey.nodeInterface) ?? "") ?? .automatic {
+        didSet { UserDefaults.standard.set(listenOn.rawValue, forKey: SettingKey.nodeInterface) }
     }
 
     /// The cameras the mode can serve.
@@ -156,14 +161,16 @@ import UIKit
     /// The camera is this mode's: opens it and listens.
     private func serve(_ asked: Int, _ info: CameraInfo, http: Int, stream: Int) {
         let screen = self.screen
+        let on = listenOn
         queue.async { [self] in
             let camera = HostedCameraIOS(info: info)
             camera.open()
             let api = HostedAPI(camera: camera, store: AppFiles.hostedStore, appVersion: AppFiles.version,
                                 recordings: AppFiles.recordings, streamPort: stream,
+                                listen: { try TCPListener(port: $0, on: on, backlog: 4) },
                                 appScanOpen: { OpenSessions.anyOpen }, screen: screen)
             do {
-                let server = try HostedHTTPServer(port: http) { api.handle($0) }
+                let server = try HostedHTTPServer(port: http, on: on) { api.handle($0) }
                 let made = Node(camera: camera, api: api, server: server)
                 owned = made
                 DispatchQueue.main.async { [self] in
@@ -272,9 +279,9 @@ import UIKit
         guard phase == .running, let n = node else { return }
         status = n.camera.state()
         recording = n.api.recordingId
-        let own = LocalAddress.own()
+        let own = LocalAddress.own(listenOn)
         address = own.map { "\($0):\(port)" }
-        let offline = String(localized: "Not on Wi-Fi: the camera is served on the Wi-Fi network only.")
+        let offline = String(localized: "No address on the chosen interface: the camera cannot be reached.")
         if own == nil {
             message = offline
         } else if message == offline {

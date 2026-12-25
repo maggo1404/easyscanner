@@ -82,6 +82,7 @@ final class HostedHTTPServer: @unchecked Sendable {
     }
 
     private let listener: TCPListener
+    private let on: ListenOn
     private let maxConnections: Int
     private let requestTimeoutMs: Int
     private let idleTimeoutMs: Int
@@ -93,12 +94,14 @@ final class HostedHTTPServer: @unchecked Sendable {
     var port: Int { listener.port }
 
     init(port: Int,
+         on: ListenOn = .automatic,
          maxConnections: Int = HostedHTTPServer.maxConnections,
          requestTimeoutMs: Int = HostedHTTPServer.requestTimeoutMs,
          idleTimeoutMs: Int = HostedHTTPServer.idleTimeoutMs,
          streamWriteTimeoutMs: Int = HostedHTTPServer.streamWriteTimeoutMs,
          handler: @escaping (HostedRequest) throws -> HostedResponse) throws {
-        listener = try TCPListener(port: port)
+        self.on = on
+        listener = try TCPListener(port: port, on: on)
         self.maxConnections = maxConnections
         self.requestTimeoutMs = requestTimeoutMs
         self.idleTimeoutMs = idleTimeoutMs
@@ -120,7 +123,7 @@ final class HostedHTTPServer: @unchecked Sendable {
 
     private func accept() {
         while open.value, let socket = listener.accept() {
-            guard LocalAddress.isLocal(socket.peer) else {
+            guard on.accepts(peer: socket.peer) else {
                 socket.close()
                 continue
             }

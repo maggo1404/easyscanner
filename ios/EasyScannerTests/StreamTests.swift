@@ -894,3 +894,36 @@ final class ImuFilesTests: XCTestCase {
         XCTAssertTrue(dir.entries.isEmpty)
     }
 }
+
+final class ListenOnTests: XCTestCase {
+    private let all = [
+        NetworkInterface(name: "bridge100", kind: .hotspot, ip: "172.20.10.1"),
+        NetworkInterface(name: "en0", kind: .wifi, ip: "192.168.1.20"),
+        NetworkInterface(name: "en2", kind: .wired, ip: "169.254.7.7"),
+        NetworkInterface(name: "utun4", kind: .vpn, ip: "100.101.1.2"),
+    ]
+
+    func testKinds() {
+        XCTAssertEqual(LocalAddress.kind("en0"), .wifi)
+        XCTAssertEqual(LocalAddress.kind("en3"), .wired)
+        XCTAssertEqual(LocalAddress.kind("bridge100"), .hotspot)
+        XCTAssertEqual(LocalAddress.kind("utun4"), .vpn)
+        XCTAssertNil(LocalAddress.kind("pdp_ip0"))
+        XCTAssertNil(LocalAddress.kind("awdl0"))
+    }
+
+    func testAddresses() {
+        XCTAssertEqual(LocalAddress.addresses(.automatic, of: all), ["192.168.1.20"])
+        XCTAssertEqual(LocalAddress.addresses(.automatic, of: all.filter { $0.kind != .wifi }), ["172.20.10.1"])
+        XCTAssertEqual(LocalAddress.addresses(.automatic, of: all.filter { $0.kind == .vpn }), [])
+        XCTAssertEqual(LocalAddress.addresses(.wifi, of: all), ["192.168.1.20"])
+        XCTAssertEqual(LocalAddress.addresses(.vpn, of: all), ["100.101.1.2"])
+        XCTAssertEqual(LocalAddress.addresses(.all, of: all).count, 4)
+    }
+
+    func testPeers() {
+        XCTAssertFalse(ListenOn.wifi.accepts(peer: "8.8.8.8"))
+        XCTAssertTrue(ListenOn.wifi.accepts(peer: "192.168.1.9"))
+        XCTAssertTrue(ListenOn.vpn.accepts(peer: "100.101.1.3"))
+    }
+}

@@ -22,7 +22,7 @@ final class TCPSocket: @unchecked Sendable {
     init(fd: Int32, peer: String = "") {
         self.fd = fd
         self.peer = peer
-        var on: Int32 = 1
+        var reuse: Int32 = 1
         setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
         setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &on, socklen_t(MemoryLayout<Int32>.size))
     }
@@ -148,19 +148,20 @@ final class TCPSocket: @unchecked Sendable {
 
 /// A listening socket for the local network. It is bound to every address, so
 /// that it lives on when the phone's own changes, but takes only connections
-/// made to the address of `LocalAddress.own()` (or from the phone itself):
-/// nothing that comes over a VPN or the cellular network.
+/// made to an address of the interface it is for (or from the phone itself).
 final class TCPListener: @unchecked Sendable {
     private let lock = NSLock()
     private let fd: Int32
     private var closed = false
     let port: Int
+    private let on: ListenOn
 
-    init(port: Int, backlog: Int32 = 16) throws {
+    init(port: Int, on: ListenOn = .automatic, backlog: Int32 = 16) throws {
+        self.on = on
         let fd = socket(AF_INET, SOCK_STREAM, 0)
         guard fd >= 0 else { throw SocketError.last("socket") }
-        var on: Int32 = 1
-        setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &on, socklen_t(MemoryLayout<Int32>.size))
+        var reuse: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &reuse, socklen_t(MemoryLayout<Int32>.size))
         var a = sockaddr_in()
         a.sin_family = sa_family_t(AF_INET)
         a.sin_port = in_port_t(UInt16(port)).bigEndian
@@ -206,7 +207,7 @@ final class TCPListener: @unchecked Sendable {
             }
             lock.unlock()
             if c >= 0 {
-                if Self.wanted(c) { return TCPSocket(fd: c, peer: LocalAddress.text(a.sin_addr)) }
+                if wanted(c) { return TCPSocket(fd: c, peer: LocalAddress.text(a.sin_addr)) }
                 Darwin.close(c)
                 continue
             }
@@ -214,8 +215,8 @@ final class TCPListener: @unchecked Sendable {
         }
     }
 
-    /// The connection was made to the phone's address on the local network.
-    private static func wanted(_ connection: Int32) -> Bool {
+    /// The connection was made to an address of the chosen interface.
+    private func wanted(_ connection: Int32) -> Bool {
         var a = sockaddr_in()
         var size = socklen_t(MemoryLayout<sockaddr_in>.size)
         let r = withUnsafeMutablePointer(to: &a) { p in
@@ -223,7 +224,7 @@ final class TCPListener: @unchecked Sendable {
         }
         guard r == 0 else { return false }
         let to = LocalAddress.text(a.sin_addr)
-        return to.hasPrefix("127.") || to == LocalAddress.own()
+        return to.hasPrefix("127.") || LocalAddress.addresses(on).contains(to)
     }
 }
 
@@ -291,23 +292,72 @@ enum LocalAddress {
         throw SocketError(description: "\(host) does not resolve to an IPv4 address on the local network")
     }
 
-    /// The phone's own address on Wi-Fi (or on a cable or its own hotspot).
-    static func own() -> String? {
+    /// The phone's IPv4 addresses, each interface's first. The cellular
+    /// network is left out: nothing here is ever served there.
+    static func interfaces() -> [NetworkInterface] {
         var list: UnsafeMutablePointer<ifaddrs>?
-        guard getifaddrs(&list) == 0 else { return nil }
+        guard getifaddrs(&list) == 0 else { return [] }
         defer { freeifaddrs(list) }
-        var found: [String: String] = [:]
+        var found: [String: NetworkInterface] = [:]
         var at = list
         while let i = at {
             defer { at = i.pointee.ifa_next }
             guard let sa = i.pointee.ifa_addr, sa.pointee.sa_family == sa_family_t(AF_INET) else { continue }
             let flags = Int32(i.pointee.ifa_flags)
             guard flags & IFF_UP != 0, flags & IFF_LOOPBACK == 0 else { continue }
-            let ip = sa.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { text($0.pointee.sin_addr) }
             let name = String(cString: i.pointee.ifa_name)
-            if isLocal(ip), found[name] == nil { found[name] = ip }
+            guard found[name] == nil, let kind = Self.kind(name) else { continue }
+            let ip = sa.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { text($0.pointee.sin_addr) }
+            found[name] = NetworkInterface(name: name, kind: kind, ip: ip)
         }
-        if let wifi = found["en0"], !wifi.hasPrefix("169.254.") { return wifi }
-        return found.filter { $0.key.hasPrefix("en") || $0.key.hasPrefix("bridge") }.sorted { $0.key < $1.key }.first?.value
+        return found.values.sorted { $0.name < $1.name }
     }
+
+    /// What an interface of iOS is, by its name; nil for one that is not served.
+    static func kind(_ name: String) -> ListenOn? {
+        if name == "en0" { return .wifi }
+        if name.hasPrefix("bridge") || name.hasPrefix("ap") { return .hotspot }
+        if name.hasPrefix("en") { return .wired }
+        if ["utun", "ipsec", "ppp", "tun", "tap"].contains(where: { name.hasPrefix($0) }) { return .vpn }
+        return nil
+    }
+
+    /// The addresses that a choice stands for, the one to show first.
+    static func addresses(_ on: ListenOn, of all: [NetworkInterface] = interfaces()) -> [String] {
+        func of(_ kind: ListenOn) -> [String] { all.filter { $0.kind == kind }.map(\.ip) }
+        switch on {
+        case .automatic:
+            // Wi-Fi; without it the phone's own hotspot, then a cable
+            let wifi = of(.wifi).filter { !$0.hasPrefix("169.254.") }
+            let first = (wifi + of(.hotspot) + of(.wired) + of(.wifi)).first { isLocal($0) }
+            return first.map { [$0] } ?? []
+        case .all:
+            return of(.wifi) + of(.hotspot) + of(.wired) + of(.vpn)
+        default:
+            return of(on)
+        }
+    }
+
+    /// The phone's address for a choice.
+    static func own(_ on: ListenOn = .automatic) -> String? { addresses(on).first }
+}
+
+/// Where the hosted mode listens. The raw values are stored in the settings.
+enum ListenOn: String, CaseIterable, Identifiable {
+    case automatic = ""
+    case wifi, hotspot, wired, vpn, all
+
+    var id: String { rawValue }
+
+    /// Who may connect: the local network, and over a VPN whoever is in it
+    /// (Tailscale's addresses, for one, are not private ones).
+    func accepts(peer: String) -> Bool {
+        self == .vpn || self == .all || LocalAddress.isLocal(peer)
+    }
+}
+
+struct NetworkInterface: Equatable {
+    let name: String
+    let kind: ListenOn
+    let ip: String
 }
