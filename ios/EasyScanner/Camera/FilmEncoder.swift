@@ -47,8 +47,30 @@ final class FilmEncoder: @unchecked Sendable {
         var frames: [FilmFrame]
     }
 
+    /// What a compression session is made of, to make another one.
+    private struct Recipe {
+        var type: CMVideoCodecType
+        var lowLatency: Bool
+        var size: FrameSize
+        var fps: Int
+        var keyFrameS: Int
+        var bitrate: Int
+        var constantQuality: Bool
+    }
+
+    /// Sessions made anew in a row without one frame out before it is given up.
+    private static let maxRebuilds = 3
+
     private let fps: Int
-    private let compression: VTCompressionSession
+    private let recipe: Recipe
+    private let compression: Locked<VTCompressionSession>
+    /// The system took the session away (the app was in the background).
+    private let lost = Locked(false)
+    private let rebuilds = Locked(0)
+    /// Filming, and whether the camera's stop paused it.
+    private let run = Locked<(filming: Bool, held: Bool)>((false, false))
+    /// Each stretch filmed, start and end on the host clock; no end while it runs.
+    private let spans = Locked<[(start: Int64, end: Int64?)]>([])
     private let queue = DispatchQueue(label: "film-encoder", qos: .userInitiated)
     private let input = Locked(Input())
     private let failureText = Locked<String?>(nil)
@@ -70,60 +92,67 @@ final class FilmEncoder: @unchecked Sendable {
     init(size: FrameSize, fps: Int, bitrate: Int, mode: String, codec: String?, keyFrameS: Int, lowLatency: Bool) throws {
         let types: [CMVideoCodecType] = codec == "hevc" ? [kCMVideoCodecType_HEVC]
             : codec == "avc" ? [kCMVideoCodecType_H264] : [kCMVideoCodecType_HEVC, kCMVideoCodecType_H264]
-        var session: VTCompressionSession?
-        var chosen: CMVideoCodecType = kCMVideoCodecType_HEVC
-        var low = false
+        var chosen: Recipe?
+        var made: (session: VTCompressionSession, quality: Bool)?
         var last: OSStatus = noErr
         // the low-latency rate control has no constant quality
         let lowChoices = lowLatency && mode != FilmFiles.cq ? [true, false] : [false]
         search: for type in types {
             for wantLow in lowChoices {
-                var spec: [CFString: Any] = [:]
-                if wantLow { spec[kVTVideoEncoderSpecification_EnableLowLatencyRateControl] = true }
-                last = VTCompressionSessionCreate(
-                    allocator: nil, width: Int32(size.width), height: Int32(size.height), codecType: type,
-                    encoderSpecification: spec.isEmpty ? nil : spec as CFDictionary, imageBufferAttributes: nil,
-                    compressedDataAllocator: nil, outputCallback: nil, refcon: nil, compressionSessionOut: &session)
-                if last == noErr, session != nil {
-                    chosen = type
-                    low = wantLow
+                let r = Recipe(type: type, lowLatency: wantLow, size: size, fps: max(1, fps), keyFrameS: keyFrameS,
+                               bitrate: bitrate, constantQuality: mode == FilmFiles.cq)
+                let result = Self.makeSession(r)
+                if let session = result.session {
+                    chosen = r
+                    made = (session, result.quality)
                     break search
                 }
-                session = nil
+                last = result.status
             }
         }
-        guard let session else {
+        guard let chosen, let made else {
             throw HostedCameraError(description: "no encoder takes a \(codec ?? "hevc or avc") video of \(size) (\(last))")
         }
-        let hevc = chosen == kCMVideoCodecType_HEVC
-        Self.set(session, kVTCompressionPropertyKey_RealTime, kCFBooleanTrue)
-        // no B-frames: the file's order is the order of exposure
-        Self.set(session, kVTCompressionPropertyKey_AllowFrameReordering, kCFBooleanFalse)
-        Self.set(session, kVTCompressionPropertyKey_ProfileLevel, hevc ? kVTProfileLevel_HEVC_Main_AutoLevel : kVTProfileLevel_H264_High_AutoLevel)
-        Self.set(session, kVTCompressionPropertyKey_ExpectedFrameRate, NSNumber(value: fps))
-        Self.set(session, kVTCompressionPropertyKey_MaxKeyFrameInterval, NSNumber(value: max(1, fps * keyFrameS)))
-        Self.set(session, kVTCompressionPropertyKey_MaxKeyFrameIntervalDuration, NSNumber(value: keyFrameS))
-
-        var quality: Int?
-        var bitrateMode = FilmFiles.vbr
-        // the best picture the encoder will give without going lossless
-        if mode == FilmFiles.cq, Self.set(session, kVTCompressionPropertyKey_Quality, NSNumber(value: 0.95)) {
-            quality = 95
-            bitrateMode = FilmFiles.cq
-        } else {
-            Self.set(session, kVTCompressionPropertyKey_AverageBitRate, NSNumber(value: bitrate))
-        }
-        VTCompressionSessionPrepareToEncodeFrames(session)
-
-        compression = session
+        let hevc = chosen.type == kCMVideoCodecType_HEVC
+        recipe = chosen
+        compression = Locked(made.session)
         self.fps = max(1, fps)
-        let name = (hevc ? "VideoToolbox HEVC" : "VideoToolbox H.264") + (low ? " low-latency" : "")
+        let name = (hevc ? "VideoToolbox HEVC" : "VideoToolbox H.264") + (chosen.lowLatency ? " low-latency" : "")
         setup = Setup(
             size: size, codec: hevc ? "video/hevc" : "video/avc", encoder: name, bitrate: bitrate,
-            bitrateMode: bitrateMode, quality: quality, lowLatency: low)
+            bitrateMode: made.quality ? FilmFiles.cq : FilmFiles.vbr, quality: made.quality ? 95 : nil,
+            lowLatency: chosen.lowLatency)
     }
 
-    deinit { VTCompressionSessionInvalidate(compression) }
+    private static func makeSession(_ r: Recipe) -> (session: VTCompressionSession?, quality: Bool, status: OSStatus) {
+        var spec: [CFString: Any] = [:]
+        if r.lowLatency { spec[kVTVideoEncoderSpecification_EnableLowLatencyRateControl] = true }
+        var made: VTCompressionSession?
+        let status = VTCompressionSessionCreate(
+            allocator: nil, width: Int32(r.size.width), height: Int32(r.size.height), codecType: r.type,
+            encoderSpecification: spec.isEmpty ? nil : spec as CFDictionary, imageBufferAttributes: nil,
+            compressedDataAllocator: nil, outputCallback: nil, refcon: nil, compressionSessionOut: &made)
+        guard status == noErr, let session = made else { return (nil, false, status) }
+        let hevc = r.type == kCMVideoCodecType_HEVC
+        set(session, kVTCompressionPropertyKey_RealTime, kCFBooleanTrue)
+        // no B-frames: the file's order is the order of exposure
+        set(session, kVTCompressionPropertyKey_AllowFrameReordering, kCFBooleanFalse)
+        set(session, kVTCompressionPropertyKey_ProfileLevel, hevc ? kVTProfileLevel_HEVC_Main_AutoLevel : kVTProfileLevel_H264_High_AutoLevel)
+        set(session, kVTCompressionPropertyKey_ExpectedFrameRate, NSNumber(value: r.fps))
+        set(session, kVTCompressionPropertyKey_MaxKeyFrameInterval, NSNumber(value: max(1, r.fps * r.keyFrameS)))
+        set(session, kVTCompressionPropertyKey_MaxKeyFrameIntervalDuration, NSNumber(value: r.keyFrameS))
+        // the best picture the encoder will give without going lossless
+        var quality = false
+        if r.constantQuality, set(session, kVTCompressionPropertyKey_Quality, NSNumber(value: 0.95)) {
+            quality = true
+        } else {
+            set(session, kVTCompressionPropertyKey_AverageBitRate, NSNumber(value: r.bitrate))
+        }
+        VTCompressionSessionPrepareToEncodeFrames(session)
+        return (session, quality, noErr)
+    }
+
+    deinit { VTCompressionSessionInvalidate(compression.value) }
 
     @discardableResult
     private static func set(_ s: VTCompressionSession, _ key: CFString, _ value: CFTypeRef?) -> Bool {
@@ -155,18 +184,61 @@ final class FilmEncoder: @unchecked Sendable {
             fail("the camera went to \(f.size), the film is \(setup.size)")
             return
         }
+        if lost.value {
+            rebuild()
+            // the next frame goes to the new session, as a key frame
+            return
+        }
         if tag { tagColor(f.pixels) }
         sink?.result(f.record)
         let properties: CFDictionary? = key ? [kVTEncodeFrameOptionKey_ForceKeyFrame: true] as CFDictionary : nil
         let durationNs = f.record.durationNs ?? 1_000_000_000 / Int64(fps)
         let status = VTCompressionSessionEncodeFrame(
-            compression, imageBuffer: f.pixels, presentationTimeStamp: CMTime(value: ptsUs, timescale: Self.timescale),
+            compression.value, imageBuffer: f.pixels, presentationTimeStamp: CMTime(value: ptsUs, timescale: Self.timescale),
             duration: CMTime(value: durationNs / 1000, timescale: Self.timescale), frameProperties: properties, infoFlagsOut: nil
         ) { [weak self] status, _, sample in
             guard let self else { return }
             self.queue.async { self.output(status, sample, ptsUs) }
         }
-        if status != noErr { fail("the encoder refused a frame (\(status))") }
+        if status == kVTInvalidSessionErr {
+            lost.value = true
+        } else if status != noErr {
+            fail("the encoder refused a frame (\(status))")
+        }
+    }
+
+    /// A new session in place of the one the system took (the app was in the
+    /// background). Its stream starts over, so the chunk under way ends here.
+    private func rebuild() {
+        let tries = rebuilds.with { n -> Int in
+            n += 1
+            return n
+        }
+        guard tries <= Self.maxRebuilds, let made = Self.makeSession(recipe).session else {
+            fail("the encoder was lost and cannot be set up again")
+            return
+        }
+        let old = compression.with { c -> VTCompressionSession in
+            let before = c
+            c = made
+            return before
+        }
+        VTCompressionSessionInvalidate(old)
+        lost.value = false
+        input.with {
+            $0.forceKey = true
+            $0.colored = false
+            $0.records = [:]
+        }
+        // after what the old session still handed over
+        queue.async {
+            self.sentConfig = nil
+            do {
+                try self.closeChunk()
+            } catch {
+                self.fail("the chunk could not be closed: \(error)")
+            }
+        }
     }
 
     /// The pictures carry what the camera says of their colours.
@@ -174,9 +246,10 @@ final class FilmEncoder: @unchecked Sendable {
         let matrix = CVBufferCopyAttachment(pixels, kCVImageBufferYCbCrMatrixKey, nil) as? String
         let bt709 = matrix == kCVImageBufferYCbCrMatrix_ITU_R_709_2 as String
         colorText.value = bt709 ? "bt709" : "bt601"
-        Self.set(compression, kVTCompressionPropertyKey_ColorPrimaries, kCVImageBufferColorPrimaries_ITU_R_709_2)
-        Self.set(compression, kVTCompressionPropertyKey_TransferFunction, kCVImageBufferTransferFunction_ITU_R_709_2)
-        Self.set(compression, kVTCompressionPropertyKey_YCbCrMatrix,
+        let session = compression.value
+        Self.set(session, kVTCompressionPropertyKey_ColorPrimaries, kCVImageBufferColorPrimaries_ITU_R_709_2)
+        Self.set(session, kVTCompressionPropertyKey_TransferFunction, kCVImageBufferTransferFunction_ITU_R_709_2)
+        Self.set(session, kVTCompressionPropertyKey_YCbCrMatrix,
                  bt709 ? kCVImageBufferYCbCrMatrix_ITU_R_709_2 : kCVImageBufferYCbCrMatrix_ITU_R_601_4)
     }
 
@@ -192,6 +265,8 @@ final class FilmEncoder: @unchecked Sendable {
         }
         frameCount.value = 0
         chunkCount.value = 0
+        run.value = (false, false)
+        spans.value = []
         input.with { $0.muxing = true }
     }
 
@@ -203,6 +278,10 @@ final class FilmEncoder: @unchecked Sendable {
             self.fromUs = fromUs
             self.firstFrame = latch
         }
+        run.value = (true, false)
+        spans.with { all in
+            if all.isEmpty || all[all.count - 1].end != nil { all.append((fromUs * 1000, nil)) }
+        }
         requestKeyFrame()
         if failure != nil { latch.fire() }
         return latch
@@ -210,7 +289,9 @@ final class FilmEncoder: @unchecked Sendable {
 
     /// The chunk under way gets its final name.
     func pause() {
-        VTCompressionSessionCompleteFrames(compression, untilPresentationTimeStamp: .invalid)
+        run.value = (false, false)
+        endSpan()
+        VTCompressionSessionCompleteFrames(compression.value, untilPresentationTimeStamp: .invalid)
         queue.sync {
             self.fromUs = Int64.max
             do {
@@ -223,7 +304,9 @@ final class FilmEncoder: @unchecked Sendable {
 
     /// The film is over: the frames still in the encoder go in, the last chunk closes.
     func end() throws {
-        VTCompressionSessionCompleteFrames(compression, untilPresentationTimeStamp: .invalid)
+        run.value = (false, false)
+        endSpan()
+        VTCompressionSessionCompleteFrames(compression.value, untilPresentationTimeStamp: .invalid)
         // after the frames already on the queue, which go in
         defer { input.with { $0.muxing = false } }
         try queue.sync {
@@ -231,6 +314,44 @@ final class FilmEncoder: @unchecked Sendable {
             try self.closeChunk()
         }
     }
+
+    /// Each stretch filmed, from start to stop on the host clock
+    /// (`run.json`'s `film`); one still running ends now.
+    var stretches: [(Int64, Int64)] {
+        let now = HostClock.ns()
+        return spans.value.map { ($0.start, $0.end ?? now) }
+    }
+
+    private func endSpan() {
+        spans.with { all in
+            if !all.isEmpty, all[all.count - 1].end == nil { all[all.count - 1].end = HostClock.ns() }
+        }
+    }
+
+    // MARK: The camera's stops
+
+    /// The camera gives no frames for a while (screen hidden, interruption):
+    /// a film under way is paused, so that its chunk has its final name. True
+    /// when `cameraStarted` will take it up again.
+    func cameraStopped() -> Bool {
+        if run.value.filming {
+            pause()
+            run.value = (false, true)
+        }
+        return run.value.held
+    }
+
+    /// A film paused by `cameraStopped`, not yet taken up again.
+    var isHeld: Bool { run.value.held }
+
+    /// Frames come again, after a gap: a key frame first, for a film and a stream alike.
+    func cameraStarted() {
+        if run.value.held { _ = resume(fromUs: HostClock.ns() / 1000) }
+        requestKeyFrame()
+    }
+
+    /// The camera does not film this any more, and why.
+    func refuse(_ why: String) { fail(why) }
 
     // MARK: Stream
 
@@ -251,7 +372,7 @@ final class FilmEncoder: @unchecked Sendable {
             $0.muxing = false
             $0.sink = nil
         }
-        VTCompressionSessionCompleteFrames(compression, untilPresentationTimeStamp: .invalid)
+        VTCompressionSessionCompleteFrames(compression.value, untilPresentationTimeStamp: .invalid)
         queue.sync {
             if let c = self.chunk {
                 c.writer.cancelWriting()
@@ -272,12 +393,17 @@ final class FilmEncoder: @unchecked Sendable {
         let (record, sink, muxing) = input.with { s -> (FilmFrame?, (any StreamVideoSink)?, Bool) in
             (s.records.removeValue(forKey: ptsUs), s.sink, s.muxing)
         }
+        if status == kVTInvalidSessionErr {
+            lost.value = true
+            return
+        }
         guard status == noErr else {
             fail("the encoder failed (\(status))")
             return
         }
         // a dropped frame has no sample
         guard let sample, let format = CMSampleBufferGetFormatDescription(sample) else { return }
+        rebuilds.value = 0
         let attachments = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: false) as? [[CFString: Any]]
         let key = !((attachments?.first?[kCMSampleAttachmentKey_NotSync] as? Bool) ?? false)
         if let sink {

@@ -191,13 +191,24 @@ struct StillRecord {
         )
     }
 
+    /// On Android a still and a film frame come from one capture request and
+    /// share `ts_ns` (docs/STREAM.md, "STILL_REQUEST and STILL"). A full-size
+    /// photograph of AVCapturePhotoOutput is an exposure of its own beside the
+    /// video, so `false`, "taken on its own" (docs/CAPTURE.md). Nothing needs a
+    /// twin frame: the engine interpolates the still's pose by its own `ts_ns`
+    /// between the frames around it (`engine.rs` `resolve_stills`), and the
+    /// stream sends a STILL after the first frame at or past it. A video frame
+    /// cut out as a JPEG would pair exactly, at video resolution only.
+    private static let sameRequest = false
+
     static func failed(id: String?, _ why: String) -> StillRecord { StillRecord(id: id, error: why) }
 
     /// STILL's object.
     var json: JSON {
         var o = JSON.obj([
             "id": id, "ts_ns": tsNs, "w": w, "h": h, "bytes": bytes, "sha256": sha256, "exposure_ns": exposureNs, "iso": iso,
-            "focus_diopters": focusDiopters, "physical_id": nil, "paired": error == nil ? "timestamp" : nil, "same_request": true, "error": error,
+            "focus_diopters": focusDiopters, "physical_id": nil, "paired": error == nil ? "timestamp" : nil,
+            "same_request": Self.sameRequest, "error": error,
         ])
         if let intrinsics { o.put("intrinsics", intrinsics) }
         return o
@@ -207,7 +218,7 @@ struct StillRecord {
     func line(_ n: Int, file: String) -> String {
         var o = JSON.obj([
             "n": n, "file": file, "ts_ns": tsNs, "w": w, "h": h, "bytes": bytes, "sha256": sha256, "exposure_ns": exposureNs,
-            "iso": iso, "focus_diopters": focusDiopters, "physical_id": nil, "paired": "timestamp", "same_request": true, "id": id,
+            "iso": iso, "focus_diopters": focusDiopters, "physical_id": nil, "paired": "timestamp", "same_request": Self.sameRequest, "id": id,
         ])
         if let intrinsics { o.put("intrinsics", intrinsics) }
         return o.text + "\n"

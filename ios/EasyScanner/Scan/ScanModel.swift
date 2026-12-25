@@ -322,6 +322,9 @@ enum CameraPermission { case unknown, granted, denied }
     @ObservationIgnored private var appeared = false
     /// The camera was (re)opened since the screen appeared.
     @ObservationIgnored private var cameraStarted = false
+    /// This screen's hold on the camera (`CameraLease`), from its open to its close.
+    @ObservationIgnored private var cameraHold: CameraLease.Hold?
+    @ObservationIgnored private var leaseWaiting = false
     @ObservationIgnored private var remoteKey: RemoteKey?
     @ObservationIgnored private var pendingDirs: [URL] = []
     @ObservationIgnored private var queuedAlerts: [ScanAlert] = []
@@ -370,6 +373,9 @@ enum CameraPermission { case unknown, granted, denied }
         camera.onFrame = { [weak self] frame in self?.engines.value.local?.frame(frame) }
         camera.onStill = { [weak self] still in self?.stillArrived(still) }
         camera.onStillFailed = { [weak self] why, fatal, tag in self?.stillFailed(why, fatal: fatal, tag: tag) }
+        camera.onSizeFailed = { [weak self] size in self?.fallBack(from: size) }
+        // drawn anew, the panel drops what the interruption said
+        camera.onRecovered = { [weak self] in self?.renderPanel() }
         makeEngine()
         renderPanel()
     }
@@ -508,10 +514,70 @@ enum CameraPermission { case unknown, granted, denied }
 
     // MARK: Camera
 
+    /// Closes the camera and gives it up: the lease passes on once the session is closed.
     private func releaseCamera() {
-        camera.close {}
+        let held = cameraHold
+        cameraHold = nil
+        camera.close { held?.release() }
+        local?.pauseMotion()
         remote?.pauseImu()
         cameraStarted = false
+    }
+
+    /// The camera for this screen (`CameraLease`); true when it holds it. Else
+    /// it asks, and `startCamera` runs again once the last holder (hosted mode,
+    /// stopping) has closed it, so the two never have the camera open at once.
+    private func holdCamera() -> Bool {
+        if cameraHold != nil { return true }
+        let who = "the scan screen"
+        let giveUp: (CameraLease.Hold) -> Void = { [weak self] hold in
+            guard let self else {
+                hold.release()
+                return
+            }
+            if self.cameraHold === hold { self.releaseCamera() }
+        }
+        if let hold = CameraLease.shared.tryAcquire(who, revoke: giveUp) {
+            cameraHold = hold
+            return true
+        }
+        if leaseWaiting { return false }
+        leaseWaiting = true
+        CameraLease.shared.acquire(who, revoke: giveUp) { [weak self] hold in
+            guard let self else {
+                hold.release()
+                return
+            }
+            self.leaseWaiting = false
+            // gone meanwhile, hosted mode on again, or asked for already: not this screen's to open
+            if !self.appeared || self.hostedRunning || hold.revoked {
+                hold.release()
+            } else {
+                self.cameraHold = hold
+                self.startCamera()
+            }
+        }
+        return false
+    }
+
+    /// The camera refused `size`: one size smaller, and never this one again
+    /// (MainActivity.fallBackFrom).
+    private func fallBack(from size: FrameSize) {
+        if remote != nil {
+            // the stream films one size
+            engineError(String(localized: "camera refused \(size.description) for the stream to the PC"))
+            return
+        }
+        guard let sizes = infoRef.value?.analysisSizes else { return }
+        guard let at = sizes.firstIndex(of: size), at + 1 < sizes.count else {
+            engineError(String(localized: "camera session failed at \(size.description)"))
+            return
+        }
+        let next = sizes[at + 1]
+        status(String(localized: "camera refused \(size.description), using \(next.description)"))
+        governor.with { $0?.limit(to: at + 1, nowNs: HostClock.ns()) }
+        analysisSize = next
+        camera.setSize(next)
     }
 
     private var hostedRunning: Bool {
@@ -568,8 +634,10 @@ enum CameraPermission { case unknown, granted, denied }
             restart()
             return
         }
+        guard holdCamera() else { return }
         cameraStarted = true
         settings = st
+        if st.imu.wanted { local?.resumeMotion() } else { local?.pauseMotion() }
         renderPanel()
         let chosen = CameraInfo.choose(st.cameraId, fps: st.targetFps, maxLongSide: st.maxLongSide)
         guard let inf = chosen ?? CameraInfo.all(fps: st.targetFps, maxLongSide: st.maxLongSide).first,
@@ -687,8 +755,9 @@ enum CameraPermission { case unknown, granted, denied }
             return sizes[index]
         }
         if let change {
-            camera.setSize(change)
+            // ahead of a refusal of it, which comes to the main thread too
             DispatchQueue.main.async { [weak self] in self?.analysisSize = change }
+            camera.setSize(change)
         }
     }
 

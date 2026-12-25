@@ -24,6 +24,8 @@ final class LocalEngine: ScanEngine, @unchecked Sendable {
     private weak var listener: (any ScanEngineListener)?
     private let motion: MotionCursor?
     private let newest = Locked<FrameResult?>(nil)
+    /// Whether the cursor listens, and what it dropped before it last began.
+    private let listening = Locked<(on: Bool, dropped: Int64)>((false, 0))
     private let busy = Locked(false)
 
     // on `queue`
@@ -36,7 +38,7 @@ final class LocalEngine: ScanEngine, @unchecked Sendable {
     init(dir: URL, listener: any ScanEngineListener, motion: MotionSource?) {
         self.listener = listener
         self.motion = motion?.cursor(kinds: [MotionSource.kindGyro, MotionSource.kindAccel])
-        self.motion?.listen(hz: MotionSource.requestedHz)
+        resumeMotion()
         queue.async {
             do {
 #if targetEnvironment(simulator)
@@ -51,6 +53,32 @@ final class LocalEngine: ScanEngine, @unchecked Sendable {
     }
 
     var latest: FrameResult? { newest.value }
+
+    /// The IMU samples lost to the engine so far.
+    var motionDropped: Int64 {
+        listening.with { $0.dropped + (motion?.dropped ?? 0) }
+    }
+
+    /// The screen is hidden, or the settings want no IMU: the sensors are let
+    /// go (Android's `ImuSource.stop`).
+    func pauseMotion() {
+        listening.with { l in
+            guard l.on else { return }
+            l.on = false
+            motion?.stop()
+        }
+    }
+
+    /// Listens again, from now on. The engine is made listening.
+    func resumeMotion(hz: Int = MotionSource.requestedHz) {
+        listening.with { l in
+            guard !l.on else { return }
+            l.on = true
+            // listen counts from zero again
+            l.dropped += motion?.dropped ?? 0
+            motion?.listen(hz: hz)
+        }
+    }
 
     func configure(_ json: String) {
         queue.async {
@@ -174,7 +202,7 @@ final class LocalEngine: ScanEngine, @unchecked Sendable {
     /// The engine goes after the frames and commands already waiting for it,
     /// which may still write files.
     func release(_ released: @escaping () -> Void) {
-        motion?.stop()
+        pauseMotion()
         queue.async {
             self.tap = nil
             _ = self.closeLogNow()

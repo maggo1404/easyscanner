@@ -74,6 +74,8 @@ jobs:
           app="$(ls -d /Applications/Xcode_27*.app | sort -V | tail -1)"
           echo "DEVELOPER_DIR=$app/Contents/Developer" >> "$GITHUB_ENV"
           DEVELOPER_DIR="$app/Contents/Developer" xcodebuild -version
+          # the shaders' compiler is a download of its own since Xcode 26
+          DEVELOPER_DIR="$app/Contents/Developer" xcodebuild -downloadComponent MetalToolchain
 
       - uses: dtolnay/rust-toolchain@stable
         with:

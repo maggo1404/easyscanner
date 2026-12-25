@@ -29,11 +29,11 @@ final class DeviceCapture: @unchecked Sendable {
     private let sensors: [ImuSensor]
     private let stillsAsked: Bool
     private let startedUtc = utcText()
+    private let droppedAtOpen: Int64
     private let queue = DispatchQueue(label: "es-capture", qos: .userInitiated)
 
     // on the capture's queue
     private var film: FilmEncoder?
-    private var filmStartNs: Int64 = 0
     private var intrinsics: JSON?
     private var calibration: [String] = []
     private var notes: [String] = []
@@ -60,6 +60,7 @@ final class DeviceCapture: @unchecked Sendable {
         // the kinds the engine gets
         sensors = motion?.sensors.filter { $0.kind == 1 || $0.kind == 2 } ?? []
         stillsAsked = stills
+        droppedAtOpen = engine.motionDropped
     }
 
     /// A capture beside the scan session in `session`, just opened. `motion`:
@@ -102,8 +103,11 @@ final class DeviceCapture: @unchecked Sendable {
     private func start() {
         if !sensors.isEmpty {
             let sensors = self.sensors
+            let engine = self.engine
+            let before = droppedAtOpen
             imuFiles = ImuChunks(dir: dir, chunkNs: Int64(Self.chunkS * 1e9)) { n in
-                ImuFiles.header(chunk: n, requestedHz: MotionSource.requestedHz, sensors: sensors, dropped: 0)
+                ImuFiles.header(chunk: n, requestedHz: MotionSource.requestedHz, sensors: sensors,
+                                dropped: engine.motionDropped - before)
             }
         }
         queue.async { [self] in prepare() }
@@ -143,7 +147,8 @@ final class DeviceCapture: @unchecked Sendable {
                 throw error
             }
             film = e
-            filmStartNs = HostClock.ns()
+            // the frames from now on, as the camera hands them over
+            _ = e.resume(fromUs: HostClock.ns() / 1000)
             DispatchQueue.main.async { [camera] in camera.setFilm(e) }
         } catch {
             notes.append("no film: the encoder cannot be set up for \(size.width)x\(size.height): \(error)")
@@ -250,9 +255,9 @@ final class DeviceCapture: @unchecked Sendable {
         engine.closeLog { [self] answer in
             // after every IMU batch the engine handed over, and after the film was handed to the camera
             queue.async { [self] in
-                let filmed = film != nil
+                let filmed = film
                 DispatchQueue.main.async { [self] in
-                    if filmed { camera.setFilm(nil) }
+                    if let filmed { camera.removeFilm(filmed) }
                     queue.async { [self] in finish(logClose: answer, discard: discard) }
                 }
             }
@@ -272,12 +277,12 @@ final class DeviceCapture: @unchecked Sendable {
         var stretches: [(Int64, Int64)] = []
         var chunks = 0
         if let f = film {
-            stretches = [(filmStartNs, HostClock.ns())]
             // an encoder given no frame has nothing to finish
             if f.frames > 0 {
                 do { try f.end() } catch { failed("the film could not be closed: \(error)") }
             }
             if let why = f.failure { failed("the film broke off: \(why)") }
+            stretches = f.stretches
             chunks = f.chunks
             f.quit()
             film = nil
@@ -289,7 +294,7 @@ final class DeviceCapture: @unchecked Sendable {
             if imuError == null {
                 do { try files.close() } catch { imuFailed("the IMU file cannot be written: \(error)") }
             }
-            imuTotals = FilmFiles.ImuTotals(chunks: files.chunks, samples: files.samples, dropped: 0)
+            imuTotals = FilmFiles.ImuTotals(chunks: files.chunks, samples: files.samples, dropped: engine.motionDropped - droppedAtOpen)
         }
         if let imuError { failed(imuError) }
         if let logClose, logClose != "ok" { notes.append("LOG_CLOSE answered \"\(logClose)\"") }

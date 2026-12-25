@@ -131,6 +131,7 @@ final class HostedCameraIOS: HostedCamera, @unchecked Sendable {
         }
         failPending("the camera was closed")
         motion.watchTilt(false)
+        camera.setFilm(nil)
         camera.close {
             encoder?.quit()
             done()

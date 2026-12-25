@@ -57,6 +57,8 @@ import UIKit
     private var node: Node?
     /// What is running, on `queue`.
     @ObservationIgnored private var owned: Node?
+    /// The mode's hold on the camera (`CameraLease`) from its open to its close.
+    @ObservationIgnored private var hold: CameraLease.Hold?
     @ObservationIgnored private let queue = DispatchQueue(label: "es-hosted", qos: .userInitiated)
     /// Counts starts and stops: a late answer of an earlier one is dropped.
     @ObservationIgnored private var generation = 0
@@ -141,6 +143,18 @@ import UIKit
         keepAwake(true)
         let (http, stream) = Self.ports()
         port = http
+        // the scan screen that has the camera closes it first; hosted mode gives it up only when it stops
+        hold = CameraLease.shared.acquire("hosted mode", revoke: { _ in }) { [weak self] held in
+            guard let self, asked == self.generation else {
+                held.release()
+                return
+            }
+            self.serve(asked, info, http: http, stream: stream)
+        }
+    }
+
+    /// The camera is this mode's: opens it and listens.
+    private func serve(_ asked: Int, _ info: CameraInfo, http: Int, stream: Int) {
         let screen = self.screen
         queue.async { [self] in
             let camera = HostedCameraIOS(info: info)
@@ -165,6 +179,8 @@ import UIKit
                 let why = "\(error)"
                 DispatchQueue.main.async { [self] in
                     guard asked == generation else { return }
+                    hold?.release()
+                    hold = nil
                     keepAwake(false)
                     phase = .failed(String(localized: "Port \(String(http)) cannot be used (\(why)). Change it in Settings → Hosted mode → Connection → Port."))
                 }
@@ -188,6 +204,8 @@ import UIKit
         ticker?.stop()
         ticker = nil
         keepAwake(false)
+        let held = hold
+        hold = nil
         queue.async { [self] in
             if let n = owned {
                 owned = nil
@@ -196,6 +214,8 @@ import UIKit
                 n.api.close()
                 Self.close(n.camera)
             }
+            // the camera passes on once its session is closed
+            held?.release()
             if let done { DispatchQueue.main.async(execute: done) }
         }
     }

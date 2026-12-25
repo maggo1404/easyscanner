@@ -63,6 +63,9 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
     var onStill: ((StillPhoto) -> Void)?
     /// Main thread. `fatal`: no still can be had at all.
     var onStillFailed: ((_ why: String, _ fatal: Bool, _ tag: String?) -> Void)?
+    /// The camera refused this video size (Android's onSizeFailed); main
+    /// thread. Without it the refusal goes to `onError`.
+    var onSizeFailed: ((FrameSize) -> Void)?
 
     private let sessionQueue = DispatchQueue(label: "es-camera", qos: .userInitiated)
     private let videoQueue = DispatchQueue(label: "es-video", qos: .userInteractive)
@@ -81,6 +84,8 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
     private var observers: [NSObjectProtocol] = []
     private var pressure: NSKeyValueObservation?
     private var shots: [ObjectIdentifier: PhotoShot] = [:]
+    /// The camera a film held over a close belongs to.
+    private var heldFilmCamera: String?
 
     private let activeDevice = Locked<AVCaptureDevice?>(nil)
     private let film = Locked<FilmEncoder?>(nil)
@@ -199,12 +204,19 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
         sessionQueue.async { self.takeStill(tag) }
     }
 
+    /// The film stays over `close` and `open`, until its owner takes it out.
     func setFilm(_ e: FilmEncoder?) { film.value = e }
+
+    /// Takes `e` out, unless another film took its place meanwhile.
+    func removeFilm(_ e: FilmEncoder) {
+        film.with { f in
+            if f === e { f = nil }
+        }
+    }
 
     func close(_ done: @escaping () -> Void) {
         sessionQueue.async {
             self.closeNow()
-            self.film.value = nil
             self.whiteBalance = .auto
             DispatchQueue.main.async(execute: done)
         }
@@ -249,13 +261,32 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
 #endif
         activeDevice.value = nil
         focusState.value = (nil, false)
+        // after the last frame: the film's chunk under way is closed
+        holdFilm()
         info = nil
+    }
+
+    /// No frame comes for a while: the film stands until `resumeFilm`.
+    private func holdFilm() {
+        guard let info, let f = film.value, f.cameraStopped() else { return }
+        heldFilmCamera = info.id
+    }
+
+    /// Frames come again: the film goes on, unless another camera gives them.
+    private func resumeFilm() {
+        guard let info, let f = film.value else { return }
+        if let held = heldFilmCamera, held != info.id, f.isHeld {
+            f.refuse("the camera changed to \(info.id), the film is camera \(held)'s")
+            return
+        }
+        f.cameraStarted()
     }
 
     private func start(_ gen: Int) {
         guard gen == generation, let info else { return }
 #if targetEnvironment(simulator)
         startDemo()
+        resumeFilm()
 #else
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
@@ -278,12 +309,28 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
         }
         activeDevice.value = device
         guard configure() else { return }
+        run(device)
+#endif
+    }
+
+#if !targetEnvironment(simulator)
+    private func run(_ device: AVCaptureDevice) {
         observe(device)
         session.startRunning()
         // the torch takes hold only on a running session
         applyControls()
-#endif
+        resumeFilm()
     }
+
+    private func sizeRefused(_ why: String) {
+        guard let refused = onSizeFailed else {
+            report(why)
+            return
+        }
+        let s = size
+        DispatchQueue.main.async { refused(s) }
+    }
+#endif
 
     private func reconfigure() {
         guard info != nil else { return }
@@ -296,9 +343,11 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
         }
         if stillsOn == false { failShots("the photo stream is off") }
 #else
-        guard activeDevice.value != nil else { return }
+        guard let device = activeDevice.value else { return }
         failShots("the photo stream was rebuilt before the photograph came")
-        if configure() { applyControls() }
+        guard configure() else { return }
+        // no observers: the size the camera was opened with was refused, so it never ran
+        if observers.isEmpty { run(device) } else { applyControls() }
 #endif
     }
 
@@ -307,7 +356,7 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
     private func configure() -> Bool {
         guard let device = activeDevice.value else { return false }
         guard let format = CameraFormats.best(device, size: size, fps: setup.fps) else {
-            report("the camera cannot stream \(size)")
+            sizeRefused("the camera cannot stream \(size)")
             return false
         }
         session.beginConfiguration()
@@ -405,6 +454,11 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
         let center = NotificationCenter.default
         let gen = generation
         observers.append(center.addObserver(forName: AVCaptureSession.wasInterruptedNotification, object: session, queue: nil) { [weak self] note in
+            // the session starts again by itself; the film's chunk closes while the process still runs
+            self?.sessionQueue.async {
+                guard let self, gen == self.generation else { return }
+                self.holdFilm()
+            }
             let raw = note.userInfo?[AVCaptureSessionInterruptionReasonKey] as? Int
             guard let why = raw.flatMap({ AVCaptureSession.InterruptionReason(rawValue: $0) }) else {
                 self?.report("the camera was interrupted")
@@ -425,6 +479,12 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
             }
         })
         observers.append(center.addObserver(forName: AVCaptureSession.interruptionEndedNotification, object: session, queue: nil) { [weak self] _ in
+            self?.sessionQueue.async {
+                guard let self, gen == self.generation else { return }
+                // an interruption puts the torch out
+                self.applyControls()
+                self.resumeFilm()
+            }
             DispatchQueue.main.async { self?.onRecovered?() }
         })
         observers.append(center.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: session, queue: nil) { [weak self] note in

@@ -146,7 +146,7 @@ final class PhoneLed: @unchecked Sendable {
         batteryTicker?.stop()
         if let enc = encoder {
             encoder = nil
-            camera.setFilm(nil)
+            camera.removeFilm(enc)
             enc.stream(nil)
             enc.quit()
         }
