@@ -154,7 +154,7 @@ final class TCPListener: @unchecked Sendable {
     let port: Int
 
     init(port: Int, backlog: Int32 = 16) throws {
-        fd = socket(AF_INET, SOCK_STREAM, 0)
+        let fd = socket(AF_INET, SOCK_STREAM, 0)
         guard fd >= 0 else { throw SocketError.last("socket") }
         var on: Int32 = 1
         setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &on, socklen_t(MemoryLayout<Int32>.size))
@@ -174,6 +174,7 @@ final class TCPListener: @unchecked Sendable {
         _ = withUnsafeMutablePointer(to: &a) { p in
             p.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(fd, $0, &size) }
         }
+        self.fd = fd
         self.port = Int(UInt16(bigEndian: a.sin_port))
     }
 

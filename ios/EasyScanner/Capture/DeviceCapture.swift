@@ -166,7 +166,7 @@ final class DeviceCapture: @unchecked Sendable {
     }
 
     private func imuFailed(_ why: String) {
-        if imuError == null { imuError = why }
+        if imuError == nil { imuError = why }
         imuFiles?.abandon()
     }
 
@@ -291,7 +291,7 @@ final class DeviceCapture: @unchecked Sendable {
         if let lost = stillsLost.value, !notes.contains("no stills: \(lost)") { notes.append("no more stills: \(lost)") }
         var imuTotals: FilmFiles.ImuTotals?
         if let files = imuFiles {
-            if imuError == null {
+            if imuError == nil {
                 do { try files.close() } catch { imuFailed("the IMU file cannot be written: \(error)") }
             }
             imuTotals = FilmFiles.ImuTotals(chunks: files.chunks, samples: files.samples, dropped: engine.motionDropped - droppedAtOpen)
