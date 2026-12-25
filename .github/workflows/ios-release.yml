@@ -66,6 +66,11 @@ jobs:
             echo "::error::the tag ios-v$version exists on another commit; release it by pushing it, or delete it"
             exit 1
           fi
+          # what lists the release must be there before anything is published
+          gh api "repos/$GH_REPO/contents/ios/scripts/update-altsource.py" --silent || {
+            echo "::error::the default branch has no ios/scripts/update-altsource.py yet; merge the app first"
+            exit 1
+          }
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Xcode 27

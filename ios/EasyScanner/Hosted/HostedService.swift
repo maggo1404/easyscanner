@@ -140,7 +140,7 @@ import UIKit
             phase = .failed(String(localized: "No back camera found."))
             return
         }
-        keepAwake(true)
+        KeepAwake.hostedMode(true)
         let (http, stream) = Self.ports()
         port = http
         // the scan screen that has the camera closes it first; hosted mode gives it up only when it stops
@@ -181,7 +181,7 @@ import UIKit
                     guard asked == generation else { return }
                     hold?.release()
                     hold = nil
-                    keepAwake(false)
+                    KeepAwake.hostedMode(false)
                     phase = .failed(String(localized: "Port \(String(http)) cannot be used (\(why)). Change it in Settings → Hosted mode → Connection → Port."))
                 }
             }
@@ -203,7 +203,7 @@ import UIKit
         monitor = nil
         ticker?.stop()
         ticker = nil
-        keepAwake(false)
+        KeepAwake.hostedMode(false)
         let held = hold
         hold = nil
         queue.async { [self] in
@@ -250,10 +250,6 @@ import UIKit
             task.value = UIApplication.shared.beginBackgroundTask(withName: "es-hosted-stop") { end() }
             shutDown(then: end)
         }
-    }
-
-    private func keepAwake(_ on: Bool) {
-        MainActor.assumeIsolated { UIApplication.shared.isIdleTimerDisabled = on }
     }
 
     // MARK: While running

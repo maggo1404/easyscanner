@@ -105,7 +105,7 @@ A host recognises the phone by `/status` and polls it every few seconds.
 | `recording` | The open recording, `{"rec_id", "state"}`, or `null` |
 | `stream` | The open [stream](#stream-post-streamopen-post-streamclose), `{"stream_id", "connected"}` (`connected`: a host is on it now), or `null` |
 | `storage_free_bytes` | Free bytes on the phone's storage |
-| `device` | `battery_pct` (0–100), `charging`, `battery_temp_c`, `thermal` (Android's thermal status: `none`, `light`, `moderate`, `severe`, `critical`, `emergency`, `shutdown`). A value the phone does not give is left out. Also what the phone is, added within version 1: `manufacturer`, `model` (`Build.MANUFACTURER`, `Build.MODEL`) and `sdk_int` (`Build.VERSION.SDK_INT`), always present |
+| `device` | `battery_pct` (0–100), `charging`, `battery_temp_c`, `thermal` (Android's thermal status: `none`, `light`, `moderate`, `severe`, `critical`, `emergency`, `shutdown`). A value the phone does not give is left out. Also what the phone is, added within version 1: `manufacturer`, `model` (`Build.MANUFACTURER`, `Build.MODEL`) and `sdk_int` (`Build.VERSION.SDK_INT`), always present. An iPhone adds `platform` `ios`, and its `sdk_int` is iOS's major version |
 
 Code: `HostedApi.status()`, `HostedCamera2.state()`, `HostedCamera2.device()`;
 the version string in `HostedService.onStartCommand`.

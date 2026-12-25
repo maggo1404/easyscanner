@@ -461,7 +461,10 @@ Counters run from the stream's open, across connections.
 
 The host asks for a full-resolution still; the phone takes it in one request
 with the next frame that goes to the encoder, so the still and a `FRAME` have
-the same `ts_ns`, as the app's own photo keyframes do.
+the same `ts_ns`, as the app's own photo keyframes do. An iPhone exposes its
+photograph beside the video, not with a frame of it: its `STILL` has its own
+`ts_ns` on the same clock and `same_request` `false`, and is posed between the
+frames around it.
 
 `STILL_REQUEST`: `{"id": "p0007", "meta": {}}`. `id`: a letter or digit, then
 up to 79 of `A-Z a-z 0-9 _ -`, chosen by the host. `meta`: any JSON value,
@@ -472,7 +475,7 @@ more is answered at once with a `STILL` whose `error` is `busy`.
 none with an `error`). The object is a [`stills.jsonl` line](CAPTURE.md#stills-stillsjsonl-still_nnnnjpg)
 without `n` and `file`, plus `error`: `id`, `ts_ns`, `w`, `h`, `bytes`,
 `sha256`, `exposure_ns`, `iso`, `focus_diopters`, `physical_id`, `paired`,
-`same_request` (`true`), `error` (`null`, or why the still failed; `ts_ns` is
+`same_request` (`true`; `false` from an iPhone), `error` (`null`, or why the still failed; `ts_ns` is
 then `null` when the exposure never happened). The JPEG is the camera's own:
 sensor-native, no orientation tag, quality 95.
 

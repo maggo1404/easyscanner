@@ -137,6 +137,11 @@ impl Status {
         (text("manufacturer"), text("model"), self.device.get("sdk_int").and_then(Value::as_i64))
     }
 
+    /// `android`, or what the phone says (`platform`, only an iPhone does).
+    pub fn platform(&self) -> String {
+        self.device.get("platform").and_then(Value::as_str).filter(|t| !t.is_empty()).unwrap_or("android").to_string()
+    }
+
     /// The phone answers protocol `easyscanner.hosted` version 1, or why not.
     pub fn check(&self) -> Result<(), Error> {
         if self.vendor.as_deref() == Some(APP) && self.protocol.is_empty() {

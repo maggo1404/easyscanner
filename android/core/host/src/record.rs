@@ -470,7 +470,7 @@ fn hosted_meta(
             session_id: None,
             notes: notes.to_vec(),
         },
-        device: Device { platform: Some("android".into()), manufacturer, model, sdk, app_version: Some(status.app_version.clone()) },
+        device: Device { platform: Some(status.platform()), manufacturer, model, sdk, app_version: Some(status.app_version.clone()) },
         clocks: Clocks {
             timestamp_source: cam["timestamp_source"].as_str().map(str::to_string),
             video_timebase: if has("video_") { video_timebase } else { None },

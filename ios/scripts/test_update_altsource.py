@@ -68,6 +68,14 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(app["version"], "1.1.0")
         self.assertIn("ios-v1.1.0", app["downloadURL"])
 
+    def test_the_highest_version_leads_whatever_the_date(self):
+        s = source()
+        for version, date in (("1.10.0", "2027-01-01T10:00:00Z"), ("1.9.0", "2027-02-01T10:00:00Z"), ("1.9", "2027-03-01T10:00:00Z")):
+            u.update(s, u.make_entry(fields(version, date)))
+        app = s["apps"][0]
+        self.assertEqual([v["version"] for v in app["versions"]], ["1.10.0", "1.9"])
+        self.assertEqual(app["version"], "1.10.0")
+
     def test_same_version_is_replaced(self):
         s = source()
         u.update(s, u.make_entry(fields()))

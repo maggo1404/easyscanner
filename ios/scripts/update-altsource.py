@@ -4,9 +4,9 @@ which SideInstaller reads too).
 
 The release comes from arguments, or from the JSON that GitHub's API gives for
 it (`gh api repos/OWNER/REPO/releases/tags/TAG`); arguments win over the file.
-The version's entry is added to the app's `versions` (newest first, a version
+The version's entry is added to the app's `versions` (highest first, a version
 listed again replaces its entry), and the app's top-level version fields, which
-older readers use, follow the newest one.
+older readers use, follow the highest one.
 """
 
 import argparse
@@ -84,14 +84,20 @@ def make_entry(f):
     return entry
 
 
+def order(version):
+    """A version as numbers, so that 1.10 follows 1.9 and 1.0 equals 1.0.0."""
+    numbers = [int(n) for n in version.split(".")]
+    return tuple(numbers + [0] * (3 - len(numbers)))
+
+
 def update(source, entry, bundle_id=BUNDLE_ID):
     """Puts the entry into the source's app; the source is changed in place."""
     app = next((a for a in source.get("apps", []) if a.get("bundleIdentifier") == bundle_id), None)
     if app is None:
         raise UpdateError(f"the source lists no app {bundle_id}")
-    versions = [v for v in app.get("versions") or [] if v.get("version") != entry["version"]]
+    versions = [v for v in app.get("versions") or [] if order(v["version"]) != order(entry["version"])]
     versions.append(entry)
-    versions.sort(key=lambda v: v.get("date", ""), reverse=True)
+    versions.sort(key=lambda v: order(v["version"]), reverse=True)
     app["versions"] = versions
     latest = versions[0]
     app["version"] = latest["version"]

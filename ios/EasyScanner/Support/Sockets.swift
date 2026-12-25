@@ -146,7 +146,10 @@ final class TCPSocket: @unchecked Sendable {
     }
 }
 
-/// A listening socket on every IPv4 address of the phone, or on one.
+/// A listening socket for the local network. It is bound to every address, so
+/// that it lives on when the phone's own changes, but takes only connections
+/// made to the address of `LocalAddress.own()` (or from the phone itself):
+/// nothing that comes over a VPN or the cellular network.
 final class TCPListener: @unchecked Sendable {
     private let lock = NSLock()
     private let fd: Int32
@@ -202,9 +205,25 @@ final class TCPListener: @unchecked Sendable {
                 p.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.accept(fd, $0, &size) }
             }
             lock.unlock()
-            if c >= 0 { return TCPSocket(fd: c, peer: LocalAddress.text(a.sin_addr)) }
+            if c >= 0 {
+                if Self.wanted(c) { return TCPSocket(fd: c, peer: LocalAddress.text(a.sin_addr)) }
+                Darwin.close(c)
+                continue
+            }
             Thread.sleep(forTimeInterval: 0.02)
         }
+    }
+
+    /// The connection was made to the phone's address on the local network.
+    private static func wanted(_ connection: Int32) -> Bool {
+        var a = sockaddr_in()
+        var size = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let r = withUnsafeMutablePointer(to: &a) { p in
+            p.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(connection, $0, &size) }
+        }
+        guard r == 0 else { return false }
+        let to = LocalAddress.text(a.sin_addr)
+        return to.hasPrefix("127.") || to == LocalAddress.own()
     }
 }
 

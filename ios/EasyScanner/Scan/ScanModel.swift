@@ -233,6 +233,8 @@ enum CameraPermission { case unknown, granted, denied }
     }
 
     private static let hudPeriodMs = 100
+    /// The fewest frames a second asked of a hot camera.
+    private static let hotFpsFloor = 10
     /// The read-out's value column (the longest label is CALIBRATED).
     private static let kvColumn = 11
     /// How a command's answer begins when the engine, or the way to a PC's, did not run it (`docs/STREAM.md`, COMMAND_ANSWER).
@@ -310,6 +312,9 @@ enum CameraPermission { case unknown, granted, denied }
     @ObservationIgnored private var photoSerial = 0
     @ObservationIgnored private var analysisSize: FrameSize?
     @ObservationIgnored private var stillsOn = false
+    /// The camera reports serious system pressure, and whether its rate is limited for it.
+    @ObservationIgnored private var hot = false
+    @ObservationIgnored private var rateLimited = false
     @ObservationIgnored private var wizard = Wizard()
     @ObservationIgnored private var readiness = Readiness.nothing
     @ObservationIgnored private var launch = Launch()
@@ -374,6 +379,10 @@ enum CameraPermission { case unknown, granted, denied }
         camera.onStill = { [weak self] still in self?.stillArrived(still) }
         camera.onStillFailed = { [weak self] why, fatal, tag in self?.stillFailed(why, fatal: fatal, tag: tag) }
         camera.onSizeFailed = { [weak self] size in self?.fallBack(from: size) }
+        camera.onHeat = { [weak self] hot in
+            self?.hot = hot
+            self?.easeHeat()
+        }
         // drawn anew, the panel drops what the interruption said
         camera.onRecovered = { [weak self] in self?.renderPanel() }
         makeEngine()
@@ -383,23 +392,46 @@ enum CameraPermission { case unknown, granted, denied }
     /// The screen is on screen (Android's onResume): the camera opens.
     func appear() {
         appeared = true
-        keepScreenOn(true)
+        KeepAwake.scanScreen(true)
         startCamera()
     }
 
     /// The screen is gone or covered (onPause). The scan session stays open and
     /// carries on afterwards; its cloud goes to disk now, in case the process
-    /// does not come back.
+    /// does not come back. In the background iOS is asked for the time that the
+    /// checkpoint and the film's last chunk take.
     func disappear() {
         appeared = false
-        if photoDir != nil { engine?.command(.checkpoint) }
-        releaseCamera()
-        keepScreenOn(false)
+        let finished = backgroundTime("es-scan-pause")
+        let work = DispatchGroup()
+        if photoDir != nil, let engine = engine {
+            work.enter()
+            engine.command(.checkpoint, nil) { _ in work.leave() }
+        }
+        // the camera's close closes a film's chunk under way before it is done
+        work.enter()
+        releaseCamera { work.leave() }
+        work.notify(queue: .main) { finished() }
+        KeepAwake.scanScreen(false)
     }
 
-    /// The screen calls in on the main thread.
-    private func keepScreenOn(_ on: Bool) {
-        MainActor.assumeIsolated { UIApplication.shared.isIdleTimerDisabled = on }
+    /// A background task, begun now; the returned call ends it, as does its
+    /// running out. The screen calls in on the main thread.
+    private func backgroundTime(_ name: String) -> @Sendable () -> Void {
+        let task = Locked(UIBackgroundTaskIdentifier.invalid)
+        let end: @Sendable () -> Void = {
+            MainActor.assumeIsolated {
+                let id = task.with { t -> UIBackgroundTaskIdentifier in
+                    defer { t = .invalid }
+                    return t
+                }
+                if id != .invalid { UIApplication.shared.endBackgroundTask(id) }
+            }
+        }
+        MainActor.assumeIsolated {
+            task.value = UIApplication.shared.beginBackgroundTask(withName: name) { end() }
+        }
+        return end
     }
 
     /// Settings changed elsewhere: take them, and reopen the camera with them.
@@ -515,10 +547,13 @@ enum CameraPermission { case unknown, granted, denied }
     // MARK: Camera
 
     /// Closes the camera and gives it up: the lease passes on once the session is closed.
-    private func releaseCamera() {
+    private func releaseCamera(then closed: (() -> Void)? = nil) {
         let held = cameraHold
         cameraHold = nil
-        camera.close { held?.release() }
+        camera.close {
+            held?.release()
+            closed?()
+        }
         local?.pauseMotion()
         remote?.pauseImu()
         cameraStarted = false
@@ -761,6 +796,27 @@ enum CameraPermission { case unknown, granted, denied }
         }
     }
 
+    /// A hot iPhone films fewer frames a second until it has cooled. Not begun
+    /// during a calibration, a photo session or a device capture, which keep
+    /// what they started with (`ResolutionGovernor.frozen`).
+    private func easeHeat() {
+        if hot == rateLimited { return }
+        if !hot {
+            rateLimited = false
+            camera.limitRate(nil)
+            return
+        }
+        if calibActive || latest?.calib == .solving || stillsOn || captureRef.value != nil { return }
+        let wanted = Int(settings.targetFps)
+        let fps = max(Self.hotFpsFloor, wanted * 2 / 3)
+        if fps >= wanted { return }
+        rateLimited = true
+        camera.limitRate(fps)
+        let text = String(localized: "The iPhone is getting hot: the camera takes \(String(fps)) frames a second until it has cooled down.")
+        status(text)
+        toast = text
+    }
+
     func photoDue() {
         camera.captureStill(tag: nil)
     }
@@ -866,6 +922,8 @@ enum CameraPermission { case unknown, granted, denied }
         planeActive = newPlane
         update(\.scanOn, newScan)
         renderPanel()
+        // a hot phone held back by a calibration or a session: ease it once that is over
+        easeHeat()
     }
 
     /// What a person scanning needs at a glance: the board, the gyro, the cloud, why points are held.

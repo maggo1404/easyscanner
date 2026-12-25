@@ -55,6 +55,8 @@ struct RootView: View {
     let marker: String
 
     @State private var presented: AppDestination?
+    /// A file to show once the open cover has gone.
+    @State private var waitingFile: URL?
     @Environment(\.scenePhase) private var scenePhase
 
     init(model: ScanModel, marker: String = "screen-scan") {
@@ -87,6 +89,11 @@ struct RootView: View {
     }
 
     private func resume() {
+        if let file = waitingFile {
+            waitingFile = nil
+            presented = .file(file)
+            return
+        }
         // settings first, while the camera is still closed, so that it opens once
         model.settingsChanged()
         if scenePhase != .background { model.appear() }
@@ -110,7 +117,12 @@ struct RootView: View {
             return
         }
         // one cover at a time: an open one gives way first
-        if presented == nil { presented = .file(copy) }
+        if presented == nil {
+            presented = .file(copy)
+        } else {
+            waitingFile = copy
+            presented = nil
+        }
     }
 }
 

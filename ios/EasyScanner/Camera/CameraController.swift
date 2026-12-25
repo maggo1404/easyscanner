@@ -66,6 +66,8 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
     /// The camera refused this video size (Android's onSizeFailed); main
     /// thread. Without it the refusal goes to `onError`.
     var onSizeFailed: ((FrameSize) -> Void)?
+    /// Whether the system pressure (heat) is serious or worse; main thread.
+    var onHeat: ((Bool) -> Void)?
 
     private let sessionQueue = DispatchQueue(label: "es-camera", qos: .userInitiated)
     private let videoQueue = DispatchQueue(label: "es-video", qos: .userInteractive)
@@ -78,6 +80,10 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
     private var whiteBalance = CameraWhiteBalance.auto
     private var stillsOn = false
     private var generation = 0
+    /// Frames a second never above this, while the phone is hot.
+    private var rateLimit: Int?
+    /// When the session was last started again after a runtime error.
+    private var restartedNs: Int64 = 0
     private var input: AVCaptureDeviceInput?
     private var videoOutput: AVCaptureVideoDataOutput?
     private var photoOutput: AVCapturePhotoOutput?
@@ -144,6 +150,16 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
         sessionQueue.async {
             guard wb != self.whiteBalance else { return }
             self.whiteBalance = wb
+            self.applyControls()
+        }
+    }
+
+    /// No more frames a second than `fps`, whatever the setup asks; nil lifts
+    /// it. The format, and with it the camera matrix, stays.
+    func limitRate(_ fps: Int?) {
+        sessionQueue.async {
+            guard fps != self.rateLimit else { return }
+            self.rateLimit = fps
             self.applyControls()
         }
     }
@@ -450,6 +466,21 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
         return true
     }
 
+    /// A runtime error: after a reset of the media services, or when the
+    /// session stopped and was not just started again, it starts once more;
+    /// else the error is told.
+    private func recover(from error: AVError?) {
+        let now = HostClock.ns()
+        let again = !session.isRunning && now - restartedNs >= 5_000_000_000
+        guard error?.code == .mediaServicesWereReset || again else {
+            report("camera error: \(error?.localizedDescription ?? "unknown")")
+            return
+        }
+        restartedNs = now
+        session.startRunning()
+        applyControls()
+    }
+
     private func observe(_ device: AVCaptureDevice) {
         let center = NotificationCenter.default
         let gen = generation
@@ -488,21 +519,18 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
             DispatchQueue.main.async { self?.onRecovered?() }
         })
         observers.append(center.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: session, queue: nil) { [weak self] note in
-            guard let self else { return }
             let error = note.userInfo?[AVCaptureSessionErrorKey] as? AVError
-            if error?.code == .mediaServicesWereReset {
-                self.sessionQueue.async {
-                    guard gen == self.generation else { return }
-                    self.session.startRunning()
-                    self.applyControls()
-                }
-            } else {
-                self.report("camera error: \(error?.localizedDescription ?? "unknown")")
+            self?.sessionQueue.async {
+                guard let self, gen == self.generation else { return }
+                self.recover(from: error)
             }
         })
         pressure = device.observe(\.systemPressureState, options: [.initial, .new]) { [weak self] d, _ in
             let level = d.systemPressureState.level
-            if level == .critical || level == .shutdown { self?.report("the phone is too hot: the camera slows down or stops") }
+            let critical = level == .critical || level == .shutdown
+            let hot = critical || level == .serious
+            DispatchQueue.main.async { self?.onHeat?(hot) }
+            if critical { self?.report("the phone is too hot: the camera slows down or stops") }
         }
     }
 #endif
@@ -527,7 +555,8 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
         let ranges = format.videoSupportedFrameRateRanges
         let fastest = ranges.map(\.maxFrameRate).max() ?? 30
         let slowest = ranges.map(\.minFrameRate).min() ?? 1
-        let rate = min(max(Double(setup.fps), slowest), fastest)
+        let wanted = min(setup.fps, rateLimit ?? setup.fps)
+        let rate = min(max(Double(wanted), slowest), fastest)
         let manualExposure = setup.manualExposure && device.isExposureModeSupported(.custom)
         let exposure = clamped(CMTime(value: Int64(setup.exposureUs), timescale: 1_000_000), format.minExposureDuration, format.maxExposureDuration)
         // a long manual exposure lengthens the frame

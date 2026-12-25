@@ -25,11 +25,18 @@ enum CameraFormats {
         f.videoSupportedFrameRateRanges.contains { $0.maxFrameRate >= Double(fps) - 0.01 }
     }
 
-    /// The photograph sizes of a format with the video's shape, largest first.
+    /// The largest photograph taken (about 12.6 MP): 48 MP is slow to take, move and pose.
+    private static let maxStillArea = 13_000_000
+
+    /// The photograph sizes of a format with the video's shape, largest first,
+    /// none above `maxStillArea`; where all are above it, the smallest.
     static func stills(_ f: AVCaptureDevice.Format) -> [CMVideoDimensions] {
-        f.supportedMaxPhotoDimensions
+        let all = f.supportedMaxPhotoDimensions
             .filter { isFourByThree(FrameSize(width: Int($0.width), height: Int($0.height))) }
             .sorted { Int($0.width) * Int($0.height) > Int($1.width) * Int($1.height) }
+        let capped = all.filter { Int($0.width) * Int($0.height) <= maxStillArea }
+        if !capped.isEmpty { return capped }
+        return all.last.map { [$0] } ?? []
     }
 
     private static func stillArea(_ f: AVCaptureDevice.Format) -> Int {

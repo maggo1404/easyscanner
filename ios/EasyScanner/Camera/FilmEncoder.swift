@@ -170,6 +170,17 @@ final class FilmEncoder: @unchecked Sendable {
     /// Encodes the frame when a film or a stream takes it; `f.record` is its record.
     func encode(_ f: CameraFrame) {
         let ptsUs = f.tsNs / 1000
+        // before the record is kept: a frame that is not encoded leaves none behind
+        guard failure == nil, input.with({ !$0.quit && ($0.muxing || $0.sink != nil) }) else { return }
+        if f.size != setup.size {
+            fail("the camera went to \(f.size), the film is \(setup.size)")
+            return
+        }
+        if lost.value {
+            rebuild()
+            // the next frame goes to the new session, as a key frame
+            return
+        }
         let (take, key, sink, tag) = input.with { s -> (Bool, Bool, (any StreamVideoSink)?, Bool) in
             guard !s.quit, s.muxing || s.sink != nil else { return (false, false, nil, false) }
             let key = s.forceKey
@@ -180,15 +191,6 @@ final class FilmEncoder: @unchecked Sendable {
             return (true, key, s.sink, tag)
         }
         guard take else { return }
-        if f.size != setup.size {
-            fail("the camera went to \(f.size), the film is \(setup.size)")
-            return
-        }
-        if lost.value {
-            rebuild()
-            // the next frame goes to the new session, as a key frame
-            return
-        }
         if tag { tagColor(f.pixels) }
         sink?.result(f.record)
         let properties: CFDictionary? = key ? [kVTEncodeFrameOptionKey_ForceKeyFrame: true] as CFDictionary : nil
@@ -384,8 +386,10 @@ final class FilmEncoder: @unchecked Sendable {
 
     // MARK: On the encoder's queue
 
+    /// Records the first failure; nothing more goes into the film after it.
     private func fail(_ why: String) {
         failureText.with { if $0 == nil { $0 = why } }
+        input.with { $0.muxing = false }
         queue.async { self.firstFrame?.fire() }
     }
 
@@ -421,7 +425,6 @@ final class FilmEncoder: @unchecked Sendable {
                     c.part.delete()
                     chunk = nil
                 }
-                input.with { $0.muxing = false }
             }
         }
     }
@@ -439,11 +442,12 @@ final class FilmEncoder: @unchecked Sendable {
         }
         guard let c = chunk else { return }
         var waited = 0
-        while !c.input.isReadyForMoreMediaData, waited < 500 {
+        while c.writer.status == .writing, !c.input.isReadyForMoreMediaData, waited < 500 {
             Thread.sleep(forTimeInterval: 0.002)
             waited += 1
         }
-        guard c.input.isReadyForMoreMediaData, c.input.append(sample) else {
+        // a writer that has failed takes no append
+        guard c.writer.status == .writing, c.input.isReadyForMoreMediaData, c.input.append(sample) else {
             throw HostedCameraError(description: c.writer.error?.localizedDescription ?? "the writer takes no more frames")
         }
         chunk?.frames.append(record)
@@ -474,14 +478,44 @@ final class FilmEncoder: @unchecked Sendable {
     private func closeChunk() throws {
         guard let c = chunk, let dir else { return }
         chunk = nil
+        // only a writing writer can be finished: on any other these calls raise
+        guard c.writer.status == .writing else {
+            c.part.delete()
+            throw HostedCameraError(description: c.writer.error?.localizedDescription ?? "the writer stopped before the chunk was finished")
+        }
         c.input.markAsFinished()
         let done = DispatchSemaphore(value: 0)
-        c.writer.finishWriting { done.signal() }
-        let waited = done.wait(timeout: .now() + .seconds(Self.waitSeconds))
-        guard waited == .success, c.writer.status == .completed else {
+        let state = Locked<(finished: Bool, late: Bool)>((false, false))
+        c.writer.finishWriting {
+            let late = state.with { s -> Bool in
+                s.finished = true
+                return s.late
+            }
+            done.signal()
+            // nobody waits any more: the chunk still gets its name and sidecar
+            if late {
+                self.queue.async {
+                    if c.writer.status == .completed { try? self.publish(c, dir) }
+                }
+            }
+        }
+        if done.wait(timeout: .now() + .seconds(Self.waitSeconds)) != .success {
+            let finished = state.with { s -> Bool in
+                if !s.finished { s.late = true }
+                return s.finished
+            }
+            // its .part file stays: the writer may still complete it
+            if !finished { throw HostedCameraError(description: "the chunk was not finished in time") }
+        }
+        guard c.writer.status == .completed else {
             c.part.delete()
             throw HostedCameraError(description: c.writer.error?.localizedDescription ?? "the chunk was not finished")
         }
+        try publish(c, dir)
+    }
+
+    /// A finished chunk gets its final name and its sidecar.
+    private func publish(_ c: Chunk, _ dir: URL) throws {
         let name = FilmFiles.name("video", c.number, "mp4")
         try FilmFiles.publish(c.part, name)
         chunkCount.with { $0 += 1 }

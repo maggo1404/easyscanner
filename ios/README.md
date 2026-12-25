@@ -31,14 +31,15 @@ Apple account, by [SideInstaller](https://github.com/FrizzleM/SideInstaller)
    ```
 
 3. Tap **Easy Scanner** and **Install**. The source lists the app from its
-   first release on; before that it shows none.
+   first release on; before that SideInstaller shows none, and AltStore and
+   SideStore refuse the source.
 4. The first time, trust your Apple account in **Settings › General › VPN &
    Device Management**.
 5. On the first launch allow the camera, motion data and, for hosted mode or an
    engine on a PC, the local network.
 
 With a free Apple account a signature lasts seven days and the number of
-sideloaded apps is limited; SideStore refreshes it. You can also download
+sideloaded apps is limited; refresh the app with the installer you used. You can also download
 `EasyScanner.ipa` from a release `ios-v<version>` under
 [Releases](https://github.com/maggo1404/easyscanner/releases) and open it in
 the installer.
@@ -74,7 +75,8 @@ build number, publishes the GitHub release `ios-v<version>` with
 `EasyScanner.ipa` (never as "latest", which stays the Android app's), and lists
 it in [`altsource.json`](altsource.json) on the default branch with a commit by
 `github-actions[bot]` (`scripts/update-altsource.py`). The default branch must
-have `ios/`, and accept that push.
+have `ios/`, and accept that push; if only the listing failed, use **Re-run
+failed jobs** on that run.
 
 ## Structure
 

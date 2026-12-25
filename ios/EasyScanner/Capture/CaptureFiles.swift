@@ -71,7 +71,7 @@ enum CaptureFiles {
 
     /// What `/status`'s `device` says of what the phone is.
     static func statusDevice() -> JSON {
-        JSON.obj(["manufacturer": "Apple", "model": model, "sdk_int": osVersion])
+        JSON.obj(["platform": "ios", "manufacturer": "Apple", "model": model, "sdk_int": osVersion])
     }
 
     // MARK: The files
