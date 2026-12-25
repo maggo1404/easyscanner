@@ -12,9 +12,15 @@ nothing Android-only, so a desktop host can run the same engine.
 `easyscanner-jni` (`android/`) is the app's JNI bridge to it, built as
 `libeasyscanner_core.so`. The iOS app links neither.
 
-The iOS app lives in a repository of its own, not public yet. Its
-`ios/native/Cargo.toml` names a commit of this repository, so a change here
-reaches it when that commit is published and the `rev` is moved.
+There are two iOS apps. The one in [`ios/`](../ios/README.md) is a port of
+the Android app: it runs `easyscanner-engine` through the C API of
+`android/core/ios`, so it follows this checkout and shares the Android app's
+rules (scanning on a real iPhone has not been verified yet).
+
+"iOS" in the rest of this file means the other one, which lives in a
+repository of its own, not public yet. Its `ios/native/Cargo.toml` names a
+commit of this repository, so a change here reaches it when that commit is
+published and the `rev` is moved.
 
 ## Rules in the core
 

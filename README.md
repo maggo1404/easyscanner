@@ -52,6 +52,15 @@ The engine also uses each frame's exposure and rolling-shutter readout. This
 is tested on the host, the JVM and between the app's code and the real host;
 not yet on a phone.
 
+## iOS app
+
+[`ios/`](ios/README.md) holds a SwiftUI port of the app for iPhone and iPad
+(iOS 27 or newer) on the same engine, released as an unsigned IPA that
+[SideInstaller](https://github.com/FrizzleM/SideInstaller) or SideStore signs
+on the phone; the source to add is
+`https://raw.githubusercontent.com/maggo1404/easyscanner/main/ios/altsource.json`.
+**Scanning on a real iPhone has not been verified yet.**
+
 ## Required setup
 
 ![How a scan works: the phone looks down at the ChArUco board, the laser draws a line across the board and the object](docs/images/scan_schematic.jpg)

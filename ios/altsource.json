@@ -1,0 +1,32 @@
+{
+  "name": "Easy Scanner",
+  "identifier": "io.github.maggo1404.easyscanner.source",
+  "subtitle": "Laser line 3D scanner on your iPhone",
+  "iconURL": "https://raw.githubusercontent.com/maggo1404/easyscanner/main/ios/EasyScanner/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+  "website": "https://github.com/maggo1404/easyscanner",
+  "tintColor": "#F59300",
+  "apps": [
+    {
+      "bundleIdentifier": "io.github.maggo1404.easyscanner",
+      "name": "Easy Scanner",
+      "developerName": "maggo1404",
+      "subtitle": "Laser line 3D scanner",
+      "localizedDescription": "A hand-held laser line scanner: the iPhone's camera, a line laser clamped next to it and a printed ChArUco board. Coloured point clouds in millimetres, computed on the phone or on your PC.\n\nUnsigned build for sideloading. Scanning on a real iPhone has not been verified yet.",
+      "iconURL": "https://raw.githubusercontent.com/maggo1404/easyscanner/main/ios/EasyScanner/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+      "tintColor": "#F59300",
+      "category": "utilities",
+      "minOSVersion": "27.0",
+      "screenshotURLs": [],
+      "versions": [],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSCameraUsageDescription": "The camera sees the printed board and the laser line, which is how Easy Scanner measures.",
+          "NSMotionUsageDescription": "The gyroscope and accelerometer check the camera's pose against the board while you scan.",
+          "NSLocalNetworkUsageDescription": "Easy Scanner talks to your PC on the local network for hosted mode and for running its engine there."
+        }
+      }
+    }
+  ],
+  "news": []
+}
