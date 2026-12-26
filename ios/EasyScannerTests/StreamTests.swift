@@ -922,8 +922,22 @@ final class ListenOnTests: XCTestCase {
     }
 
     func testPeers() {
-        XCTAssertFalse(ListenOn.wifi.accepts(peer: "8.8.8.8"))
-        XCTAssertTrue(ListenOn.wifi.accepts(peer: "192.168.1.9"))
-        XCTAssertTrue(ListenOn.vpn.accepts(peer: "100.101.1.3"))
+        func admits(_ to: String, _ peer: String, _ on: ListenOn) -> Bool { LocalAddress.admits(to: to, peer: peer, on: on, of: all) }
+        XCTAssertTrue(admits("192.168.1.20", "192.168.1.9", .wifi))
+        XCTAssertFalse(admits("192.168.1.20", "8.8.8.8", .wifi))
+        // everything is served, but strangers only over the VPN
+        XCTAssertFalse(admits("192.168.1.20", "8.8.8.8", .all))
+        XCTAssertTrue(admits("100.101.1.2", "100.101.1.3", .all))
+        XCTAssertTrue(admits("100.101.1.2", "100.101.1.3", .vpn))
+        XCTAssertFalse(admits("100.101.1.2", "100.101.1.3", .wifi))
+        XCTAssertFalse(admits("10.20.30.40", "10.20.30.41", .all), "an address of no interface that is served")
+        XCTAssertTrue(admits("127.0.0.1", "127.0.0.1", .wifi))
+    }
+
+    func testClockInAVPN() {
+        XCTAssertNil(LocalAddress.httpURL("http://100.101.1.3:9000/clock"))
+        XCTAssertNotNil(LocalAddress.httpURL("http://100.101.1.3:9000/clock", vpn: true))
+        XCTAssertNil(LocalAddress.httpURL("http://100.128.1.3:9000/clock", vpn: true))
+        XCTAssertNil(LocalAddress.httpURL("http://100.064.1.3/clock", vpn: true))
     }
 }

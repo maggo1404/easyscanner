@@ -28,6 +28,7 @@ final class HostedStreamer: @unchecked Sendable {
     /// The stream closed last and its close's answer: a close sent again gets it.
     private let last = Locked<(id: String, answer: JSON)?>(nil)
     private let address = Locked<String?>(nil)
+    private let several = Locked(false)
 
     init(camera: any HostedCamera, appVersion: String, port: Int, listen: @escaping (Int) throws -> TCPListener,
          screen: StreamScreen, timing: StreamTiming = StreamTiming()) {
@@ -184,13 +185,18 @@ final class HostedStreamer: @unchecked Sendable {
         _ = try? current.value?.end(reason)
     }
 
-    /// The phone's address is `next` now. A stream opened on another ends, and
-    /// the PC opens one there. Waits for the stream to close.
-    func addressChanged(_ next: String) {
-        address.value = next
+    /// The phone's addresses are `next` now, the first one leading. A stream
+    /// opened on one that is gone ends, and the PC opens one on another. With
+    /// several interfaces the PC may have come by one that is still there: its
+    /// connection tells then, and a broken one ends by itself. Waits for the
+    /// stream to close.
+    func addressChanged(_ next: [String]) {
+        address.value = next.first
+        several.value = next.count > 1
         ops.lock()
         defer { ops.unlock() }
-        guard let s = current.value, let at = s.listensOn, at != next else { return }
+        guard let s = current.value, let at = s.listensOn, !next.contains(at) else { return }
+        if s.severalAddresses, s.connectedNow { return }
         _ = try? s.end(Self.addressChangedReason)
     }
 
@@ -200,6 +206,7 @@ final class HostedStreamer: @unchecked Sendable {
         let id: String
         let film: StreamFilm
         private(set) var listensOn: String?
+        private(set) var severalAddresses = false
         private(set) var answer = JSON.null
         private weak var owner: HostedStreamer?
         private let camera: any HostedCamera
@@ -233,6 +240,7 @@ final class HostedStreamer: @unchecked Sendable {
         func start(_ server: TCPListener) throws {
             guard let owner else { return }
             listensOn = owner.address.value
+            severalAddresses = owner.several.value
             spec = try camera.stream.open(film, sink: uplink)
             imu?.listen(hz: film.imuHz)
             let results = film.results, calibration = film.calibration

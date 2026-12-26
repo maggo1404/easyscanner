@@ -52,6 +52,13 @@ pub fn is_local_host(host: &str) -> bool {
     h == "localhost" || h.strip_suffix(".local").is_some_and(|n| n.split('.').all(label))
 }
 
+/// An address of 100.64/10, which VPNs such as Tailscale give out. An iPhone
+/// that serves a VPN takes it in a clock URL too; another phone answers 400.
+fn is_vpn_host(ip: Ipv4Addr) -> bool {
+    let o = ip.octets();
+    o[0] == 100 && (64..=127).contains(&o[1])
+}
+
 /// The address of this machine that a packet to `peer` leaves from: the
 /// one the phone can reach it on. No packet is sent.
 pub fn local_ip_towards(peer: SocketAddr) -> io::Result<IpAddr> {
@@ -77,9 +84,9 @@ impl ClockServer {
         let IpAddr::V4(v4) = ip else {
             return Err(format!("{ip}: the phone takes only an IPv4 address for the clock reference"));
         };
-        if !is_local_host(&v4.to_string()) {
+        if !is_local_host(&v4.to_string()) && !is_vpn_host(v4) {
             return Err(format!(
-                "{ip} is not an address the phone takes for its clock reference (10/8, 172.16/12, 192.168/16, 169.254/16, 127/8): \
+                "{ip} is not an address the phone takes for its clock reference (10/8, 172.16/12, 192.168/16, 169.254/16, 127/8, over a VPN 100.64/10): \
                  name another of this PC's addresses on the phone's network"
             ));
         }
@@ -136,6 +143,12 @@ mod tests {
     use super::*;
     use crate::http::Client;
     use std::time::Duration;
+
+    #[test]
+    fn a_vpns_addresses() {
+        assert!(is_vpn_host(Ipv4Addr::new(100, 64, 0, 1)) && is_vpn_host(Ipv4Addr::new(100, 127, 255, 1)));
+        assert!(!is_vpn_host(Ipv4Addr::new(100, 128, 0, 1)) && !is_vpn_host(Ipv4Addr::new(100, 63, 0, 1)));
+    }
 
     #[test]
     fn the_phones_rule_for_a_reference_url() {

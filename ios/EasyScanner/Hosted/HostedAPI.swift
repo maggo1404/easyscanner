@@ -85,6 +85,7 @@ final class HostedAPI: @unchecked Sendable {
     /// - Parameters:
     ///   - recordings: where recordings are kept; nil: the node does not record.
     ///   - clock: one exchange with the clock reference at a URL.
+    ///   - vpn: a PC in a VPN is served, and may name its clock there.
     ///   - listen: a socket listening on a port for a stream's host.
     ///   - calibrationDir: where the three calibration files are; nil: none are served.
     ///   - screen: what the phone's screen shows of a stream.
@@ -96,6 +97,7 @@ final class HostedAPI: @unchecked Sendable {
          previewStallMs: Int64 = 5000,
          recordings: URL? = nil,
          clock: @escaping (String) throws -> ClockExchange = { try ClockExchange.ask($0) },
+         vpn: Bool = false,
          recordIdleMs: Int64 = HostedRecorder.idleDefaultMs,
          streamPort: Int = HostedAPI.defaultStreamPort,
          listen: @escaping (Int) throws -> TCPListener = { try TCPListener(port: $0, backlog: 4) },
@@ -112,7 +114,7 @@ final class HostedAPI: @unchecked Sendable {
         self.appScanOpen = appScanOpen
         self.calibrationDir = calibrationDir
         self.deviceInfo = deviceInfo
-        recorder = recordings.map { HostedRecorder(root: $0, camera: camera, clock: clock, idleMs: recordIdleMs) }
+        recorder = recordings.map { HostedRecorder(root: $0, camera: camera, clock: clock, vpn: vpn, idleMs: recordIdleMs) }
         streamer = HostedStreamer(camera: camera, appVersion: appVersion, port: streamPort, listen: listen, screen: screen, timing: streamTiming)
         _ = AppFiles.made(store)
         // what a run before this one left behind is nobody's any more
@@ -131,7 +133,7 @@ final class HostedAPI: @unchecked Sendable {
     /// The phone's Wi-Fi address is `next` now: the stream that is open ends
     /// only when it was opened on another. May wait for the stream to close:
     /// not on the main thread.
-    func addressChanged(_ next: String) { streamer.addressChanged(next) }
+    func addressChanged(_ next: [String]) { streamer.addressChanged(next) }
 
     /// Frees every still and ends every wait; an open recording is closed, and
     /// its files stay. Not on the main thread.

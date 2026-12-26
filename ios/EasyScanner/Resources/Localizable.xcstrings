@@ -5622,13 +5622,13 @@
         }
       }
     },
-    "There is no password: anyone who reaches the %@ on the chosen interface can use the camera. It is never served over the cellular network." : {
+    "There is no password: anyone who reaches the %@ on the chosen interface can use the camera. It is not served over the cellular network, except through a VPN you choose." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Es gibt kein Passwort: Wer das %@ über die gewählte Schnittstelle erreicht, kann die Kamera nutzen. Über Mobilfunk wird sie nie freigegeben."
+            "value" : "Es gibt kein Passwort: Wer das %@ über die gewählte Schnittstelle erreicht, kann die Kamera nutzen. Über Mobilfunk wird sie nicht freigegeben, außer durch ein gewähltes VPN."
           }
         }
       }

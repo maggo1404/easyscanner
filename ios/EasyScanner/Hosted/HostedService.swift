@@ -25,7 +25,9 @@ import UIKit
 
     private(set) var phase: Phase = .off
     /// "192.168.1.20:8080"; nil without one on the chosen interface.
-    private(set) var address: String?
+    var address: String? { addresses.first }
+    /// One for each interface that is served.
+    private(set) var addresses: [String] = []
     /// Refreshed once a second while running.
     private(set) var status: HostedCameraState?
     /// The open recording's id.
@@ -72,7 +74,7 @@ import UIKit
     @ObservationIgnored private var ticker: Ticker?
     @ObservationIgnored private var port = HostedAPI.defaultPort
     /// The address the API was last told.
-    @ObservationIgnored private var told: String?
+    @ObservationIgnored private var told: [String]?
 
     private init() {
         let center = NotificationCenter.default
@@ -166,7 +168,7 @@ import UIKit
             let camera = HostedCameraIOS(info: info)
             camera.open()
             let api = HostedAPI(camera: camera, store: AppFiles.hostedStore, appVersion: AppFiles.version,
-                                recordings: AppFiles.recordings, streamPort: stream,
+                                recordings: AppFiles.recordings, vpn: on.vpn, streamPort: stream,
                                 listen: { try TCPListener(port: $0, on: on, backlog: 4) },
                                 appScanOpen: { OpenSessions.anyOpen }, screen: screen)
             do {
@@ -202,7 +204,7 @@ import UIKit
         node = nil
         status = nil
         recording = nil
-        address = nil
+        addresses = []
         message = nil
         busy = false
         told = nil
@@ -279,16 +281,17 @@ import UIKit
         guard phase == .running, let n = node else { return }
         status = n.camera.state()
         recording = n.api.recordingId
-        let own = LocalAddress.own(listenOn)
-        address = own.map { "\($0):\(port)" }
+        let own = LocalAddress.addresses(listenOn)
+        let shown = own.map { "\($0):\(port)" }
+        if shown != addresses { addresses = shown }
         let offline = String(localized: "No address on the chosen interface: the camera cannot be reached.")
-        if own == nil {
+        if own.isEmpty {
             message = offline
         } else if message == offline {
             message = nil
         }
-        // a stream opened on another address ends, and the PC opens one there
-        if let own, own != told {
+        // a stream opened on an address that is gone ends, and the PC opens one on another
+        if !own.isEmpty, own != told {
             told = own
             queue.async { [self] in
                 if owned?.api === n.api { n.api.addressChanged(own) }

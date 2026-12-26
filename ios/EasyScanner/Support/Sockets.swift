@@ -148,7 +148,8 @@ final class TCPSocket: @unchecked Sendable {
 
 /// A listening socket for the local network. It is bound to every address, so
 /// that it lives on when the phone's own changes, but takes only connections
-/// made to an address of the interface it is for (or from the phone itself).
+/// made to an address of the interface it is for (or from the phone itself),
+/// and only from the local network, or from anyone in the VPN over a VPN.
 final class TCPListener: @unchecked Sendable {
     private let lock = NSLock()
     private let fd: Int32
@@ -207,7 +208,10 @@ final class TCPListener: @unchecked Sendable {
             }
             lock.unlock()
             if c >= 0 {
-                if wanted(c) { return TCPSocket(fd: c, peer: LocalAddress.text(a.sin_addr)) }
+                let peer = LocalAddress.text(a.sin_addr)
+                if let own = Self.ownAddress(c), LocalAddress.admits(to: own, peer: peer, on: on, of: LocalAddress.interfaces()) {
+                    return TCPSocket(fd: c, peer: peer)
+                }
                 Darwin.close(c)
                 continue
             }
@@ -215,16 +219,14 @@ final class TCPListener: @unchecked Sendable {
         }
     }
 
-    /// The connection was made to an address of the chosen interface.
-    private func wanted(_ connection: Int32) -> Bool {
+    /// The phone's address that the connection was made to.
+    private static func ownAddress(_ connection: Int32) -> String? {
         var a = sockaddr_in()
         var size = socklen_t(MemoryLayout<sockaddr_in>.size)
         let r = withUnsafeMutablePointer(to: &a) { p in
             p.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(connection, $0, &size) }
         }
-        guard r == 0 else { return false }
-        let to = LocalAddress.text(a.sin_addr)
-        return to.hasPrefix("127.") || LocalAddress.addresses(on).contains(to)
+        return r == 0 ? LocalAddress.text(a.sin_addr) : nil
     }
 }
 
@@ -250,8 +252,15 @@ enum LocalAddress {
         return s.utf8.allSatisfy { alnum($0) || $0 == 45 }
     }
 
-    /// The text back if it is an `http://` URL of a host on the local network.
-    static func httpURL(_ text: String) -> String? {
+    /// An address of 100.64/10, which VPNs such as Tailscale give out.
+    static func isShared(_ host: String) -> Bool {
+        let o = host.split(separator: ".", omittingEmptySubsequences: false).compactMap { UInt8($0) }
+        return o.count == 4 && o[0] == 100 && (64...127).contains(o[1]) && o.map(String.init).joined(separator: ".") == host
+    }
+
+    /// The text back if it is an `http://` URL of a host on the local network,
+    /// or with `vpn` of one in a VPN.
+    static func httpURL(_ text: String, vpn: Bool = false) -> String? {
         guard text.lowercased().hasPrefix("http://"), text.utf8.allSatisfy({ $0 > 0x20 && $0 < 0x7F }) else { return nil }
         let rest = text.dropFirst(7)
         guard !rest.contains("#") else { return nil }
@@ -262,7 +271,8 @@ enum LocalAddress {
             let port = split[1]
             guard (1...5).contains(port.count), port.utf8.allSatisfy({ (48...57).contains($0) }), let p = Int(port), (1...65535).contains(p) else { return nil }
         }
-        return isLocal(String(split.first ?? "")) ? text : nil
+        let host = String(split.first ?? "")
+        return isLocal(host) || (vpn && isShared(host)) ? text : nil
     }
 
     static func text(_ a: in_addr) -> String {
@@ -338,6 +348,13 @@ enum LocalAddress {
         }
     }
 
+    /// A connection made to the phone's address `to` is one for the choice.
+    static func admits(to: String, peer: String, on: ListenOn, of all: [NetworkInterface]) -> Bool {
+        if to.hasPrefix("127.") { return true }
+        guard addresses(on, of: all).contains(to), let at = all.first(where: { $0.ip == to }) else { return false }
+        return at.kind == .vpn || isLocal(peer)
+    }
+
     /// The phone's address for a choice.
     static func own(_ on: ListenOn = .automatic) -> String? { addresses(on).first }
 }
@@ -349,11 +366,8 @@ enum ListenOn: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    /// Who may connect: the local network, and over a VPN whoever is in it
-    /// (Tailscale's addresses, for one, are not private ones).
-    func accepts(peer: String) -> Bool {
-        self == .vpn || self == .all || LocalAddress.isLocal(peer)
-    }
+    /// The choice includes a VPN.
+    var vpn: Bool { self == .vpn || self == .all }
 }
 
 struct NetworkInterface: Equatable {

@@ -120,11 +120,12 @@ struct HostedView: View {
 
     private var addressSection: some View {
         Section {
-            if let address = service.address {
-                HostedAddress(url: "http://\(address)")
-            } else {
+            if service.addresses.isEmpty {
                 Text("No address yet")
                     .foregroundStyle(.secondary)
+            }
+            ForEach(service.addresses, id: \.self) { address in
+                HostedAddress(url: "http://\(address)")
             }
         } header: {
             Text("Address")
@@ -246,7 +247,7 @@ struct HostedView: View {
     private var aboutSection: some View {
         Section {
             Label {
-                Text("There is no password: anyone who reaches the \(DeviceName.current) on the chosen interface can use the camera. It is never served over the cellular network.")
+                Text("There is no password: anyone who reaches the \(DeviceName.current) on the chosen interface can use the camera. It is not served over the cellular network, except through a VPN you choose.")
             } icon: {
                 Image(systemName: "lock.open.trianglebadge.exclamationmark")
                     .foregroundStyle(Theme.warning)

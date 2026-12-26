@@ -82,7 +82,6 @@ final class HostedHTTPServer: @unchecked Sendable {
     }
 
     private let listener: TCPListener
-    private let on: ListenOn
     private let maxConnections: Int
     private let requestTimeoutMs: Int
     private let idleTimeoutMs: Int
@@ -100,7 +99,6 @@ final class HostedHTTPServer: @unchecked Sendable {
          idleTimeoutMs: Int = HostedHTTPServer.idleTimeoutMs,
          streamWriteTimeoutMs: Int = HostedHTTPServer.streamWriteTimeoutMs,
          handler: @escaping (HostedRequest) throws -> HostedResponse) throws {
-        self.on = on
         listener = try TCPListener(port: port, on: on)
         self.maxConnections = maxConnections
         self.requestTimeoutMs = requestTimeoutMs
@@ -123,10 +121,6 @@ final class HostedHTTPServer: @unchecked Sendable {
 
     private func accept() {
         while open.value, let socket = listener.accept() {
-            guard on.accepts(peer: socket.peer) else {
-                socket.close()
-                continue
-            }
             dropStalledStreams()
             if connections.value.count >= maxConnections {
                 refuse(socket)

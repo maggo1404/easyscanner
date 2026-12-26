@@ -148,7 +148,11 @@ final class HostedRecorder: @unchecked Sendable {
     private let current = Locked<Recording?>(nil)
     private let lastCallNs = Locked(HostClock.ns())
 
-    init(root: URL, camera: any HostedCamera, clock: @escaping (String) throws -> ClockExchange, idleMs: Int64 = HostedRecorder.idleDefaultMs) {
+    /// The PC may be in a VPN, and its clock with it.
+    private let vpn: Bool
+
+    init(root: URL, camera: any HostedCamera, clock: @escaping (String) throws -> ClockExchange, vpn: Bool = false, idleMs: Int64 = HostedRecorder.idleDefaultMs) {
+        self.vpn = vpn
         self.root = root
         self.camera = camera
         self.clock = clock
@@ -211,7 +215,7 @@ final class HostedRecorder: @unchecked Sendable {
         var clockUrl: String?
         if let v = body["clock"] {
             guard let text = v.stringValue else { throw refuse(400, "clock must be a URL") }
-            guard let url = LocalAddress.httpURL(text) else { throw refuse(400, "clock: \"\(text)\" is not an http:// URL of a host on the local network") }
+            guard let url = LocalAddress.httpURL(text, vpn: vpn) else { throw refuse(400, "clock: \"\(text)\" is not an http:// URL of a host on the local network") }
             clockUrl = url
         }
         let film = try parseFilm(body)
