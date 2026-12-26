@@ -158,7 +158,7 @@ struct PlyCloud {
     static func parse(_ data: Data, maxPoints: Int) throws -> PlyCloud {
         try data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> PlyCloud in
             let header = try readHeader(raw)
-            guard let px = header.x, let py = header.y, let pz = header.z else { throw PlyError("no x, y and z") }
+            guard let px = header.x, let py = header.y, let pz = header.z else { throw PlyError(String(localized: "no x, y and z")) }
             let n = header.vertices
             let most = max(maxPoints, 1)
             let step = max(1, n / most + (n % most == 0 ? 0 : 1))
@@ -183,18 +183,18 @@ struct PlyCloud {
                 var at = header.bodyStart
                 var values = [Double](repeating: 0, count: header.propertyCount)
                 for i in 0..<n {
-                    guard at < raw.count else { throw PlyError("file is shorter than its \(n) vertices") }
+                    guard at < raw.count else { throw PlyError(String(localized: "file is shorter than its \(n) vertices")) }
                     var end = at
                     while end < raw.count && raw[end] != 0x0A {
                         end += 1
-                        if end - at > maxAsciiLine { throw PlyError("a vertex line is too long") }
+                        if end - at > maxAsciiLine { throw PlyError(String(localized: "a vertex line is too long")) }
                     }
                     if i % step == 0 {
                         let line = String(decoding: raw[at..<end], as: UTF8.self)
                         let tokens = line.split(whereSeparator: { $0 == " " || $0 == "\t" || $0 == "\r" })
-                        guard tokens.count >= values.count else { throw PlyError("vertex \(i) has too few values") }
+                        guard tokens.count >= values.count else { throw PlyError(String(localized: "vertex \(i) has too few values")) }
                         for k in 0..<values.count {
-                            guard let v = Double(tokens[k]) else { throw PlyError("vertex \(i) holds something that is no number") }
+                            guard let v = Double(tokens[k]) else { throw PlyError(String(localized: "vertex \(i) holds something that is no number")) }
                             values[k] = v
                         }
                         add { values[$0.index] }
@@ -219,7 +219,7 @@ struct PlyCloud {
         for i in 0..<limit where raw[i] == 0x0A {
             let line = String(decoding: raw[start..<i], as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
             start = i + 1
-            if lines.isEmpty && line != "ply" { throw PlyError("not a PLY file") }
+            if lines.isEmpty && line != "ply" { throw PlyError(String(localized: "not a PLY file")) }
             if line == "end_header" {
                 bodyStart = i + 1
                 break
@@ -227,8 +227,8 @@ struct PlyCloud {
             if !line.isEmpty { lines.append(line) }
         }
         guard let body = bodyStart else {
-            if raw.count < 3 || String(decoding: raw[0..<3], as: UTF8.self) != "ply" { throw PlyError("not a PLY file") }
-            throw PlyError("no end_header")
+            if raw.count < 3 || String(decoding: raw[0..<3], as: UTF8.self) != "ply" { throw PlyError(String(localized: "not a PLY file")) }
+            throw PlyError(String(localized: "no end_header"))
         }
 
         var h = Header()
@@ -245,14 +245,14 @@ struct PlyCloud {
                 inVertex = t.count > 2 && t[1] == "vertex"
                 // the vertex element must come first: what follows it is not read
                 if elements == 0 {
-                    guard inVertex, let n = Int(t[2]), n >= 0 else { throw PlyError("no vertex element first") }
+                    guard inVertex, let n = Int(t[2]), n >= 0 else { throw PlyError(String(localized: "no vertex element first")) }
                     h.vertices = n
                 }
                 elements += 1
             case "property" where inVertex:
-                if t.count > 1 && t[1] == "list" { throw PlyError("list properties on vertices are not supported") }
-                guard t.count > 2, let kind = Kind(t[1]) else { throw PlyError("unknown property type") }
-                guard h.propertyCount < 256 else { throw PlyError("too many vertex properties") }
+                if t.count > 1 && t[1] == "list" { throw PlyError(String(localized: "list properties on vertices are not supported")) }
+                guard t.count > 2, let kind = Kind(t[1]) else { throw PlyError(String(localized: "unknown property type")) }
+                guard h.propertyCount < 256 else { throw PlyError(String(localized: "too many vertex properties")) }
                 let p = Property(index: h.propertyCount, kind: kind, offset: h.stride)
                 switch t[2] {
                 case "x": h.x = p
@@ -272,14 +272,14 @@ struct PlyCloud {
         switch format {
         case "binary_little_endian": h.ascii = false
         case "ascii": h.ascii = true
-        default: throw PlyError("only binary little-endian and ascii PLY are supported (this one is \(format ?? "unnamed"))")
+        default: throw PlyError(String(localized: "only binary little-endian and ascii PLY are supported (this one is \(format ?? String(localized: "unnamed")))"))
         }
-        if elements == 0 { throw PlyError("no vertex element first") }
-        if h.x == nil || h.y == nil || h.z == nil { throw PlyError("no x, y and z") }
+        if elements == 0 { throw PlyError(String(localized: "no vertex element first")) }
+        if h.x == nil || h.y == nil || h.z == nil { throw PlyError(String(localized: "no x, y and z")) }
         // a hostile count must not overflow or allocate more than the file can hold
         let rest = raw.count - body
         let fits = h.ascii ? h.vertices <= rest : h.vertices <= rest / h.stride
-        if !fits { throw PlyError("file is shorter than its \(h.vertices) vertices") }
+        if !fits { throw PlyError(String(localized: "file is shorter than its \(h.vertices) vertices")) }
         return h
     }
 

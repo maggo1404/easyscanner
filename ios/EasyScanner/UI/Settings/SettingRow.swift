@@ -236,7 +236,7 @@ private struct NumberSettingRow: View {
     private var storedText: String {
         switch store.value(item.key) {
         case .int(let v)?: return String(v)
-        case .double(let v)?: return AppSettings.plain(v)
+        case .double(let v)?: return AppSettings.shownNumber(v)
         default: return ""
         }
     }
@@ -306,7 +306,7 @@ private struct NumberSettingRow: View {
         }
         if var why = SettingsCatalog.store(text, for: item) {
             if let range = spec.range {
-                why += " " + String(localized: "(\(AppSettings.plain(range.lowerBound)) to \(AppSettings.plain(range.upperBound)))")
+                why += " " + String(localized: "(\(AppSettings.shownNumber(range.lowerBound)) to \(AppSettings.shownNumber(range.upperBound)))")
             }
             refusal = why
             AccessibilityNotification.Announcement(why).post()

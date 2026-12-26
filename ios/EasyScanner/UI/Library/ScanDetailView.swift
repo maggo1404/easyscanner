@@ -160,7 +160,7 @@ struct ScanDetailView: View {
                 HeightLegend(lo: heights.lo, hi: heights.hi)
             }
             if cloud.count < cloud.total {
-                Text("\(cloud.total.formatted()) points, showing \(cloud.count.formatted())")
+                Text("\(cloud.total) points, showing \(cloud.count)")
                     .font(.footnote)
                     .monospacedDigit()
             }

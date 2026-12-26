@@ -32,7 +32,7 @@
     <key>NSMotionUsageDescription</key>
     <string>The gyroscope and accelerometer check the camera's pose against the board while you scan.</string>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Easy Scanner talks to your PC on the local network for hosted mode and for running its engine there.</string>
+    <string>Easy Scanner talks to your PC on the local network for Hosted Mode and for running its engine there.</string>
     <key>NSAppTransportSecurity</key>
     <dict>
         <key>NSAllowsLocalNetworking</key>

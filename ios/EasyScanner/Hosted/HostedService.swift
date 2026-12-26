@@ -95,7 +95,7 @@ import UIKit
         }
         // one master at a time: a scan of the app's own is still open
         if OpenSessions.anyOpen {
-            phase = .failed(String(localized: "A scan is still open on this phone. Finish or discard it first."))
+            phase = .failed(String(localized: "A scan is still open on this \(DeviceName.current). Finish or discard it first."))
             return
         }
         generation += 1
@@ -183,13 +183,13 @@ import UIKit
             } catch {
                 api.close()
                 Self.close(camera)
-                let why = "\(error)"
+                let why = DisplayText.reason("\(error)")
                 DispatchQueue.main.async { [self] in
                     guard asked == generation else { return }
                     hold?.release()
                     hold = nil
                     KeepAwake.hostedMode(false)
-                    phase = .failed(String(localized: "Port \(String(http)) cannot be used (\(why)). Change it in Settings → Hosted mode → Connection → Port."))
+                    phase = .failed(String(localized: "Port \(String(http)) cannot be used (\(why)). Change it in Settings → Hosted Mode → Connection → Port."))
                 }
             }
         }
@@ -322,7 +322,7 @@ import UIKit
             DispatchQueue.main.async { [self] in
                 guard asked == generation else { return }
                 busy = false
-                message = failure
+                message = failure.map { DisplayText.reason($0) }
             }
         }
     }

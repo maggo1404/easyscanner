@@ -3,16 +3,20 @@ import XCTest
 
 /// Opens every screen in the app's demo mode (`-ui-demo -ui-screen <name>`,
 /// no camera and no engine) and keeps a full-screen picture of it, light,
-/// dark and with accessibility-size text. CI exports the pictures from the
+/// dark and with accessibility-size text, the main screens also in German. CI exports the pictures from the
 /// result bundle.
 final class ScreenshotTests: XCTestCase {
     private struct Look {
         let name: String
         var dark = false
         var largeText = false
+        var german = false
     }
 
     private let looks = [Look(name: "light"), Look(name: "dark", dark: true), Look(name: "xxl", largeText: true)]
+    /// Light only; its pictures' names end in "-de".
+    private let germanLook = Look(name: "light", german: true)
+    private let germanScreens: Set<String> = ["scan-board", "scan-camera", "scan-setup", "scan-scanning", "settings", "hosted", "library"]
 
     @MainActor func testScanBoard() { shoot("scan-board") }
     @MainActor func testScanFocus() { shoot("scan-focus") }
@@ -33,7 +37,7 @@ final class ScreenshotTests: XCTestCase {
         let orientations: [(String, UIDeviceOrientation)] = portraitToo
             ? [("landscape", .landscapeLeft), ("portrait", .portrait)]
             : [("landscape", .landscapeLeft)]
-        for look in looks {
+        for look in germanScreens.contains(screen) ? looks + [germanLook] : looks {
             for (orientationName, orientation) in orientations {
                 device.appearance = look.dark ? .dark : .light
                 device.orientation = orientation
@@ -42,13 +46,16 @@ final class ScreenshotTests: XCTestCase {
                 if look.largeText {
                     app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXL"]
                 }
+                if look.german {
+                    app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+                }
                 app.launch()
                 let marker = app.descendants(matching: .any).matching(identifier: "screen-\(screen)").firstMatch
                 XCTAssertTrue(marker.waitForExistence(timeout: 30), "screen-\(screen) did not appear")
                 // the rotation and the first frames of the demo settle
                 Thread.sleep(forTimeInterval: 1.5)
                 let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-                picture.name = "\(screen)-\(look.name)-\(orientationName)"
+                picture.name = "\(screen)-\(look.name)-\(orientationName)" + (look.german ? "-de" : "")
                 picture.lifetime = .keepAlways
                 add(picture)
                 app.terminate()

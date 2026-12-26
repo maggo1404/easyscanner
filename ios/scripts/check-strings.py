@@ -40,19 +40,21 @@ TYPES = {
     "why": "%@", "latest": "%@", "name": "%@", "list": "%@", "capture": "%@", "state": "%@", "spread": "%@",
     "rate": "%@", "width": "%@", "height": "%@", "number": "%@", "total": "%@", "size": "%@", "what": "%@",
     "photos": "%lld", "count": "%lld", "item.name": "%@", "AppFiles.version": "%@", "time": "%@", "focus": "%@", "torch": "%@", "move": "%@", "turn": "%@",
-    "interval": "%@", "points": "%@", "version": "%@", "build": "%@", "answer": "%@", "name + focal": "%@",
+    "interval": "%@", "version": "%@", "build": "%@", "answer": "%@", "name + focal": "%@",
     "goodRun": "%lld", "recoverFrames": "%lld", "cloud.total": "%lld", "p.iso": "%lld",
     "items.count": "%lld", "i + 1": "%lld", "index + 1": "%lld", "items[i].title": "%@",
-    "d.map { focusText($0) } ?? \"?\"": "%@", "st.laserColor": "%@",
+    "d.map { focusText($0) } ?? \"?\"": "%@", "DeviceName.current": "%@",
+    "rest": "%@", "shownWhy": "%@", "value": "%@", "saved": "%lld", "tried": "%lld", "points": "%lld", "s.files": "%lld",
+    "n": "%lld", "i": "%lld", "h.vertices": "%lld", "received": "%lld", "done": "%lld",
+    's.string("capture_id")': "%@", 'format ?? String(localized: "unnamed")': "%@",
 }
 # the same name with another type in one particular literal
 OVERRIDES = {
-    r"\(count) scan(s) saved in the Files app": {"count": "%@"},
     r"\(photos)": {"photos": "%@"},
     r"the whole session folder (\(photos))": {"photos": "%@"},
     r"on · \(triggerLabel(st))": {},
 }
-TEXT_CALLS = ("String(", "fmt(", "Hud.", "AppSettings.plain(", "triggerLabel(", "dictName(")
+TEXT_CALLS = ("String(", "fmt(", "shown(", "AppSettings.shownNumber(", "DisplayText.", "Hud.", "AppSettings.plain(", "triggerLabel(", "dictName(")
 TEXT_MEMBERS = (".formatted()", ".description", ".localizedDescription", ".lastPathComponent", ".relativeDir")
 
 SPEC = re.compile(r"%(?:(\d+)\$)?([-+0 #]*\d*(?:\.\d+)?(?:lld|llu|ld|lf|d|u|f|@|s))|%%")

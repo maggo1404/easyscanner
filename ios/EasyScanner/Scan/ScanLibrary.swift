@@ -140,7 +140,7 @@ enum ScanLibrary {
         if item.cloud == nil {
             parts.append(String(localized: "no cloud"))
         } else if let points = item.points {
-            parts.append(String(localized: "\(points.formatted()) pts"))
+            parts.append(String(localized: "\(points) pts"))
         } else {
             parts.append(String(localized: "cloud"))
         }
@@ -149,7 +149,7 @@ enum ScanLibrary {
     }
 
     static func photosText(_ count: Int) -> String {
-        count == 1 ? String(localized: "1 photo") : String(localized: "\(count) photos")
+        String(localized: "\(count) photos")
     }
 
     static func sizeText(_ item: Item) -> String {

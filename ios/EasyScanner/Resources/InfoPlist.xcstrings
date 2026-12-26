@@ -41,7 +41,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Kamera sieht das gedruckte Board und die Laserlinie – damit misst Easy Scanner."
+            "value" : "Die Kamera sieht die gedruckte Tafel und die Laserlinie – damit misst Easy Scanner."
           }
         },
         "en" : {
@@ -58,13 +58,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Easy Scanner spricht im lokalen Netzwerk mit deinem PC: für den Hosted-Modus und um die Engine dort laufen zu lassen."
+            "value" : "Easy Scanner spricht im lokalen Netzwerk mit deinem PC: für den Hosted Mode und um die Engine dort laufen zu lassen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Easy Scanner talks to your PC on the local network for hosted mode and for running its engine there."
+            "value" : "Easy Scanner talks to your PC on the local network for Hosted Mode and for running its engine there."
           }
         }
       }
@@ -75,7 +75,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gyroskop und Beschleunigungssensor prüfen beim Scannen die Lage der Kamera gegenüber dem Board."
+            "value" : "Gyroskop und Beschleunigungssensor prüfen beim Scannen die Lage der Kamera gegenüber der Tafel."
           }
         },
         "en" : {

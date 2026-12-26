@@ -88,7 +88,7 @@ struct AppSettings: Equatable {
         let board: Board
 
         var id: String { paper }
-        var label: String { "\(paper) · \(board.squaresX)×\(board.squaresY) · \(AppSettings.plain(board.squareMm)) mm" }
+        var label: String { "\(paper) · \(board.squaresX)×\(board.squaresY) · \(AppSettings.shownNumber(board.squareMm)) mm" }
     }
 
     struct Draw: Equatable {
@@ -207,6 +207,11 @@ struct AppSettings: Equatable {
     /// 45.0 → "45", 33.3 → "33.3": the way the board sheets print the numbers.
     static func plain(_ d: Double) -> String {
         d == d.rounded() && abs(d) < 1e15 ? String(Int64(d)) : "\(d)"
+    }
+
+    /// `plain` for the screen, with the reader's decimal separator; `plain` stays for files and the wire.
+    static func shownNumber(_ d: Double) -> String {
+        plain(d).replacingOccurrences(of: ".", with: Locale.current.decimalSeparator ?? ".")
     }
 
     // MARK: Defaults

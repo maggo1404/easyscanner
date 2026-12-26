@@ -128,8 +128,8 @@ private struct CustomBoardView: View {
         let board = model.currentBoard
         squaresX = String(board.squaresX)
         squaresY = String(board.squaresY)
-        squareMm = AppSettings.plain(board.squareMm)
-        markerMm = AppSettings.plain(board.markerMm)
+        squareMm = AppSettings.shownNumber(board.squareMm)
+        markerMm = AppSettings.shownNumber(board.markerMm)
         dict = board.dict
     }
 

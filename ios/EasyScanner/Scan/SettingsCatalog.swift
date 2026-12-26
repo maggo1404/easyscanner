@@ -535,7 +535,7 @@ enum SettingsCatalog {
             let text: String
             switch now {
             case .int(let v): text = String(v)
-            case .double(let v): text = AppSettings.plain(v)
+            case .double(let v): text = AppSettings.shownNumber(v)
             default: return ""
             }
             if item.key == SettingKey.boardDict, let id = Int(text) { return "\(text) · \(dictName(id))" }
@@ -555,12 +555,12 @@ enum SettingsCatalog {
     static func sliderText(_ key: String, _ value: Int, unit: LocalizedStringResource?) -> String {
         switch key {
         case SettingKey.focusTenths:
-            return fmt("%.1f D", Double(value) / 10)
+            return shown("%.1f D", Double(value) / 10)
         case SettingKey.exposureUs:
-            let time = value < 1000 ? "\(value) µs" : "\(AppSettings.plain(Double(value) / 1000)) ms"
+            let time = value < 1000 ? "\(value) µs" : "\(AppSettings.shownNumber(Double(value) / 1000)) ms"
             return "\(time) · 1/\(shutterDenominator(value)) s"
         case SettingKey.exposureComp:
-            return value == 0 ? "0 EV" : fmt("%+.1f EV", Double(value) / 10)
+            return value == 0 ? "0 EV" : shown("%+.1f EV", Double(value) / 10)
         default:
             return withUnit(String(value), unit.map { String(localized: $0) } ?? "")
         }
@@ -618,14 +618,14 @@ enum SettingsCatalog {
     static func boardSummary(_ s: AppSettings) -> String {
         let b = s.board
         let size = "\(b.squaresX) × \(b.squaresY)"
-        let text = String(localized: "\(size) · \(AppSettings.plain(b.squareMm)) mm squares · \(dictName(b.dict))")
+        let text = String(localized: "\(size) · \(AppSettings.shownNumber(b.squareMm)) mm squares · \(dictName(b.dict))")
         guard let paper = AppSettings.boardPresets.first(where: { $0.board == b })?.paper else { return text }
         return "\(paper) · \(text)"
     }
 
     static func photoSummary(_ s: AppSettings) -> String {
         let p = s.photos
-        let interval = AppSettings.plain(p.intervalS), move = AppSettings.plain(p.moveMm), turn = AppSettings.plain(p.turnDeg)
+        let interval = AppSettings.shownNumber(p.intervalS), move = AppSettings.shownNumber(p.moveMm), turn = AppSettings.shownNumber(p.turnDeg)
         switch p.trigger {
         case "interval": return String(localized: "Every \(interval) s")
         case "motion": return String(localized: "After \(move) mm / \(turn)°")

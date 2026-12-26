@@ -200,10 +200,10 @@ struct HostedView: View {
                     LabeledContent("Profile", value: profileText(profile))
                 }
                 if !state.settleIssues.isEmpty {
-                    LabeledContent("Not yet matching", value: state.settleIssues.joined(separator: ", "))
+                    LabeledContent("Not yet matching", value: state.settleIssues.map { DisplayText.settleIssue($0) }.joined(separator: ", "))
                 }
                 if let error = state.lastError {
-                    Text(verbatim: error).foregroundStyle(Theme.danger)
+                    Text(verbatim: DisplayText.reason(error)).foregroundStyle(Theme.danger)
                 }
             }
             if let recording = service.recording {
@@ -299,12 +299,12 @@ struct HostedView: View {
     }
 
     private func profileText(_ p: HostedProfile) -> String {
-        let time = String(format: "%.1f", Double(p.exposureNs) / 1e6)
+        let time = shown("%.1f", Double(p.exposureNs) / 1e6)
         let torch = p.torch ? String(localized: "torch on") : String(localized: "torch off")
         let focus = p.focusFixed
             ? String(localized: "focus fixed")
-            : String(localized: "focus \(String(format: "%.2f", p.focusDiopters)) D")
-        return String(localized: "\(time) ms · ISO \(p.iso) · \(focus) · \(torch)")
+            : String(localized: "focus \(shown("%.2f", p.focusDiopters)) D")
+        return String(localized: "\(time) ms · ISO \(String(p.iso)) · \(focus) · \(torch)")
     }
 
     /// The stream's screen is not observable: look at it while this is on screen.

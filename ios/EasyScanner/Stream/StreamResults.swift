@@ -38,22 +38,31 @@ enum StreamResults {
         var parts: [String] = []
         if let received = s.int("frames_received"), received >= 0 {
             if let done = s.int("frames_processed"), done >= 0 {
-                parts.append("\(received) frames in, \(done) processed")
+                parts.append(String(localized: "\(received) frames in, \(done) processed"))
             } else {
-                parts.append("\(received) frames in")
+                parts.append(String(localized: "\(received) frames in"))
             }
         }
-        if let ms = s.double("engine_ms") { parts.append(fmt("engine %.0f ms", ms)) }
-        if let r = s["latency_ms"]?["result"], let median = r.double("median") {
-            parts.append(r.double("p95").map { fmt("result %.0f ms (p95 %.0f)", median, $0) } ?? fmt("result %.0f ms", median))
+        if let ms = s.double("engine_ms") {
+            let time = shown("%.0f", ms)
+            parts.append(String(localized: "engine \(time) ms"))
         }
-        if s["writing"]?.boolValue == true, !s.string("capture_id").isEmpty { parts.append("writing \(s.string("capture_id"))") }
+        if let r = s["latency_ms"]?["result"], let median = r.double("median") {
+            let time = shown("%.0f", median)
+            if let p95 = r.double("p95") {
+                let spread = shown("%.0f", p95)
+                parts.append(String(localized: "result \(time) ms (p95 \(spread))"))
+            } else {
+                parts.append(String(localized: "result \(time) ms"))
+            }
+        }
+        if s["writing"]?.boolValue == true, !s.string("capture_id").isEmpty { parts.append(String(localized: "writing \(s.string("capture_id"))")) }
         return parts.isEmpty ? nil : "PC: " + parts.joined(separator: " · ")
     }
 
     static func versionNote(_ headerLen: Int?) -> String? {
         guard let headerLen, headerLen != H.count else { return nil }
-        return "The PC's engine is another version (a header of \(headerLen) values, this app's \(H.count)): what both know is shown"
+        return String(localized: "The PC's engine is another version (a header of \(String(headerLen)) values, this app's \(String(H.count))): what both know is shown")
     }
 }
 
@@ -123,8 +132,11 @@ final class StreamScreen: @unchecked Sendable {
     func lines() -> [String] {
         let s = now
         guard s.open else { return [] }
-        var head = s.connected ? "Stream: the PC is connected" : "Stream: waiting for the PC"
-        if let ms = latencyMs() { head += fmt(" · drawn %.0f ms after the exposure", ms) }
+        var head = s.connected ? String(localized: "Stream: the PC is connected") : String(localized: "Stream: waiting for the PC")
+        if let ms = latencyMs() {
+            let time = shown("%.0f", ms)
+            head += " · " + String(localized: "drawn \(time) ms after the exposure")
+        }
         var out = [head]
         if let l = StreamResults.hostLine(s.hostStatus) { out.append(l) }
         if let l = StreamResults.versionNote(s.hostHeader) { out.append(l) }

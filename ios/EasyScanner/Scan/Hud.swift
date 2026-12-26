@@ -89,7 +89,7 @@ enum Hud {
 
     static func pointsText(_ n: Float) -> String {
         if !n.isFinite { return "0" }
-        if n >= 1e6 { return fmt("%.1f M", Double(n / 1e6)) }
+        if n >= 1e6 { return shown("%.1f M", Double(n / 1e6)) }
         if n >= 1e3 { return fmt("%.0f k", Double(n / 1e3)) }
         return String(Int(n))
     }

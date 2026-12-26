@@ -129,7 +129,8 @@ enum ScanAlert: Identifiable, Equatable {
                 : String(localized: "The four calibration steps start again from the board.")
         case .discard:
             return String(localized: "Its points and photos are deleted from the \(DeviceName.current).")
-        case .pcGone(let why):
+        case .pcGone(let reason):
+            let why = DisplayText.reason(reason)
             let over = String(localized: "The stream to the PC is over: \(why)")
             let ask = String(localized: "Run the engine on this \(DeviceName.current) instead? It can be moved back in Settings → Advanced → Engine.")
             return over + "\n\n" + ask
@@ -718,7 +719,7 @@ enum CameraPermission { case unknown, granted, denied }
         governor.value = nil
         // no PC to connect to (Settings → Advanced → Engine left without an address): nothing opens for it
         if let why = StreamClient.refusal(host: r.host, port: r.port) {
-            r.engine.cannotOpen(String(localized: "there is no PC to connect to (\(why)). Give its address in Settings → Advanced → Engine"))
+            r.engine.cannotOpen(String(localized: "there is no PC to connect to (\(DisplayText.reason(why))). Give its address in Settings → Advanced → Engine"))
             return
         }
         if let k = remoteKey, k.cameraId != inf.id || k.fps != st.targetFps || !inf.analysisSizes.contains(k.size) {
@@ -994,7 +995,8 @@ enum CameraPermission { case unknown, granted, denied }
             } else {
                 pc(String(localized: "PC"), .success)
             }
-        case .lost(let why):
+        case .lost(let reason):
+            let why = DisplayText.reason(reason)
             pc(String(localized: "PC · reconnecting"), .warning)
             status(String(localized: "The connection to the PC was lost (\(why)). Connecting again…"))
         case .closed(let why):
@@ -1023,7 +1025,8 @@ enum CameraPermission { case unknown, granted, denied }
 
     /// The stream to the PC is over: this iPhone's engine instead, or the PC once more.
     private func offerPhoneEngine(_ why: String) {
-        status(String(localized: "The stream to the PC is over: \(why)"))
+        let shownWhy = DisplayText.reason(why)
+        status(String(localized: "The stream to the PC is over: \(shownWhy)"))
         if pcGoneOffered { return }
         pcGoneOffered = true
         present(.pcGone(why: why))
@@ -1170,11 +1173,11 @@ enum CameraPermission { case unknown, granted, denied }
     }
 
     private func status(_ text: String?) {
-        update(\.statusText, text)
+        update(\.statusText, text.map { DisplayText.reason($0) })
     }
 
     private func say(_ text: String, _ tone: Tone = .neutral) {
-        toast = ToastMessage(text, tone: tone)
+        toast = ToastMessage(DisplayText.reason(text), tone: tone)
     }
 
     private func update<T: Equatable>(_ path: ReferenceWritableKeyPath<ScanModel, T>, _ value: T) {
@@ -1467,12 +1470,12 @@ enum CameraPermission { case unknown, granted, denied }
         case .board:
             let board = st.board
             let name = AppSettings.boardPresets.first { $0.board == board }?.label
-                ?? "\(board.squaresX)×\(board.squaresY) · \(board.squareMm) / \(board.markerMm) mm · dict \(board.dict)"
+                ?? "\(board.squaresX)×\(board.squaresY) · \(AppSettings.shownNumber(board.squareMm)) / \(AppSettings.shownNumber(board.markerMm)) mm · \(SettingsCatalog.dictName(board.dict))"
             let corners = n(H.nCorners)
             let seen = r?.flag(H.detected) == true
             let live: String
             if seen {
-                live = String(localized: "\(String(corners)) corners · \(fmt("%.2f", Double(f(H.reprojRms)))) px")
+                live = String(localized: "\(String(corners)) corners · \(shown("%.2f", Double(f(H.reprojRms)))) px")
             } else if f(H.nMarkers) >= 4 {
                 live = String(localized: "\(String(n(H.nMarkers))) markers, no corners: not this board")
             } else {
@@ -1512,19 +1515,19 @@ enum CameraPermission { case unknown, granted, denied }
                 ? String(localized: "If the saved calibration no longer fits, the step turns into a full calibration on its own.")
                 : String(localized: "Let the board visit every part of the picture.")
             p.live = kv(String(localized: "Views"), "\(n(H.calibCount)) / \(n(H.calibTarget))") + "\n"
-                + kv(String(localized: "Last fit"), rms.isNaN ? "-" : fmt("%.2f px", Double(rms))) + message("calib")
+                + kv(String(localized: "Last fit"), rms.isNaN ? "-" : shown("%.2f px", Double(rms))) + message("calib")
             p.progress = progress(H.calibCount, H.calibTarget)
             let title = calibActive ? String(localized: "Pause") : saved ? String(localized: "Check") : String(localized: "Start")
             p.primary = PanelAction(id: .cameraCheck, title: title)
             p.secondary = [backAction]
         case .laser:
             let rms = f(H.planeRms)
-            let spread = fmt("%.2f", Double(f(H.planeSpread)))
+            let spread = shown("%.2f", Double(f(H.planeSpread)))
             p.title = String(localized: "Laser Plane")
             p.hint = String(localized: "Keep the board empty and the laser on. Tap Start, then sweep the stripe across the board at different tilts and distances.")
             p.more = String(localized: "Change the distance by 5 cm or more between sweeps. The plane is checked on stripes it was not fitted to, and fitted afresh on every launch: the laser mount may have moved.")
             p.live = kv(String(localized: "Lines"), String(localized: "\(String(n(H.planeLines))) / \(String(n(H.planeTarget))) · spread \(spread)")) + "\n"
-                + kv(String(localized: "Last fit"), rms.isNaN ? "-" : fmt("%.2f mm", Double(rms))) + message("plane")
+                + kv(String(localized: "Last fit"), rms.isNaN ? "-" : shown("%.2f mm", Double(rms))) + message("plane")
             p.progress = progress(H.planeLines, H.planeTarget)
             p.primary = PanelAction(id: .laserToggle, title: planeActive ? String(localized: "Pause") : String(localized: "Start"))
             p.secondary = [backAction, PanelAction(id: .planeForce, title: String(localized: "Fit Now"), enabled: planeActive && f(H.planeLines) >= 3)]
@@ -1641,12 +1644,16 @@ enum CameraPermission { case unknown, granted, denied }
     /// The scan screen's reminder of the object size and laser its setup chose.
     private func objectLine(_ st: AppSettings) -> String {
         let size = st.volumeHeightMm > 0 ? fmt("≤ %.0f mm", st.volumeHeightMm) : String(localized: "board size")
-        return String(localized: "\(size) · \(st.laserColor) laser")
+        switch st.laserColor {
+        case "green": return String(localized: "\(size) · green laser")
+        case "auto": return String(localized: "\(size) · red or green laser")
+        default: return String(localized: "\(size) · red laser")
+        }
     }
 
     /// iOS knows no focus distance, only the lens's position as diopter stand-ins.
     private func focusText(_ d: Float) -> String {
-        d > 0.01 ? fmt("%.1f D", Double(d)) : String(localized: "infinity")
+        d > 0.01 ? shown("%.1f D", Double(d)) : String(localized: "infinity")
     }
 
     // MARK: Board
@@ -1792,7 +1799,7 @@ enum CameraPermission { case unknown, granted, denied }
         engine?.command(.photosStop, nil) { [weak self] message in
             guard let self, self.photoDir == dir else { return }
             if message.hasPrefix(Self.refused) {
-                let why = message.dropFirst(Self.refused.count).trimmingCharacters(in: .whitespaces)
+                let why = DisplayText.reason(message.dropFirst(Self.refused.count).trimmingCharacters(in: .whitespaces))
                 let text = String(localized: "The scan session was not closed on the PC (\(why)), so it stays open here too. Try again once the PC is connected.")
                 self.status(text)
                 self.say(text, .danger)
@@ -1872,7 +1879,7 @@ enum CameraPermission { case unknown, granted, denied }
         if s.photos > 0 { parts.append(ScanLibrary.photosText(s.photos)) }
         if s.names.contains("session.json") { parts.append("session.json") }
         let list = parts.joined(separator: ", ")
-        var text = String(localized: "Saved to \(s.relativeDir)/: \(list) (\(String(s.files)) files). scan.ply is the cloud in mm, Z up; the folder as a whole is a scan session that photogrammetry tools can import.\nYou find it in the Files app under On My \(DeviceName.current) → Easy Scanner, or share it from here.")
+        var text = String(localized: "Saved to \(s.relativeDir)/: \(list) (\(s.files) files). scan.ply is the cloud in mm, Z up; the folder as a whole is a scan session that photogrammetry tools can import.\nYou find it in the Files app under On My \(DeviceName.current) → Easy Scanner, or share it from here.")
         for capture in s.captures {
             text += "\n" + String(localized: "Its raw data, to replay it on a computer: \(capture)/.")
         }
@@ -1944,15 +1951,16 @@ enum CameraPermission { case unknown, granted, denied }
 
     private func savePending(_ dirs: [URL]) {
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            var saved = 0
-            for dir in dirs where (try? SessionStore.finish(dir)) != nil { saved += 1 }
-            let count = String(saved), total = String(dirs.count)
+            var finished = 0
+            for dir in dirs where (try? SessionStore.finish(dir)) != nil { finished += 1 }
+            let saved = finished
+            let tried = dirs.count
             let all = saved == dirs.count
             DispatchQueue.main.async {
                 if all {
-                    self?.say(String(localized: "\(count) scan(s) saved in the Files app"), .success)
+                    self?.say(String(localized: "\(saved) scans saved in the Files app"), .success)
                 } else {
-                    self?.say(String(localized: "Saved \(count) of \(total) scans. The others stay in the app."), .danger)
+                    self?.say(String(localized: "Saved \(saved) of \(tried) scans. The others stay in the app."), .danger)
                 }
             }
         }

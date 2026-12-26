@@ -56,6 +56,17 @@
         }
       }
     },
+    "%@ does not resolve to an IPv4 address on the local network" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ergibt keine IPv4-Adresse im lokalen Netzwerk"
+          }
+        }
+      }
+    },
     "%@ fps · %@×%@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -63,6 +74,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ fps · %@×%@"
+          }
+        }
+      }
+    },
+    "%@ is not a host on the local network" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist kein Host im lokalen Netzwerk"
+          }
+        }
+      }
+    },
+    "%@ is not an IPv4 address" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist keine IPv4-Adresse"
           }
         }
       }
@@ -78,13 +111,13 @@
         }
       }
     },
-    "%@ ms · ISO %lld · %@ · %@" : {
+    "%@ ms · ISO %@ · %@ · %@" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ ms · ISO %lld · %@ · %@"
+            "value" : "%@ ms · ISO %@ · %@ · %@"
           }
         }
       }
@@ -100,39 +133,6 @@
         }
       }
     },
-    "%@ points, showing %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Punkte: %@, angezeigt: %@"
-          }
-        }
-      }
-    },
-    "%@ pts" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Pkt."
-          }
-        }
-      }
-    },
-    "%@ scan(s) saved in the Files app" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Scan(s) in der Dateien-App gesichert"
-          }
-        }
-      }
-    },
     "%@ · %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -140,17 +140,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · %@"
-          }
-        }
-      }
-    },
-    "%@ · %@ laser" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · Laser: %@"
           }
         }
       }
@@ -177,13 +166,148 @@
         }
       }
     },
-    "%@: %@ will be deleted from the iPhone. Nothing of it will be left unless you shared or copied it." : {
+    "%@ · green laser" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@: %@ wird vom iPhone gelöscht. Erhalten bleibt nur, was geteilt oder kopiert wurde."
+            "value" : "%@ · grüner Laser"
+          }
+        }
+      }
+    },
+    "%@ · red laser" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · roter Laser"
+          }
+        }
+      }
+    },
+    "%@ · red or green laser" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · roter oder grüner Laser"
+          }
+        }
+      }
+    },
+    "%@: %@ will be deleted from the %@. Nothing of it will be left unless you shared or copied it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %@ wird vom %@ gelöscht. Erhalten bleibt nur, was geteilt oder kopiert wurde."
+          }
+        }
+      }
+    },
+    "%lld frames in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Bild empfangen"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Bilder empfangen"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld frame in"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld frames in"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld frames in, %lld processed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@frames@ empfangen, %2$lld verarbeitet"
+          },
+          "substitutions" : {
+            "frames" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Bild"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Bilder"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@frames@ in, %2$lld processed"
+          },
+          "substitutions" : {
+            "frames" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg frame"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg frames"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -263,6 +387,108 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld points"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld points, showing %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@points@, %2$lld angezeigt"
+          },
+          "substitutions" : {
+            "points" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Punkt"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Punkte"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@points@, showing %2$lld"
+          },
+          "substitutions" : {
+            "points" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg point"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg points"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld pts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Punkt"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Punkte"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld pt"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld pts"
                 }
               }
             }
@@ -371,6 +597,47 @@
         }
       }
     },
+    "%lld scans saved in the Files app" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Scan in der Dateien-App gesichert"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Scans in der Dateien-App gesichert"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld scan saved in the Files app"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld scans saved in the Files app"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "(%@ to %@)" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -400,17 +667,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "+2 Ansichten"
-          }
-        }
-      }
-    },
-    "1 photo" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 Foto"
           }
         }
       }
@@ -558,35 +814,35 @@
         }
       }
     },
-    "A PC is controlling this iPhone (hosted mode). Stop that first." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein PC steuert dieses iPhone (Hosted Mode). Diesen zuerst beenden."
-          }
-        }
-      }
-    },
-    "A PC is controlling this iPhone. The scan stands still meanwhile." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein PC steuert dieses iPhone. Der Scan ruht solange."
-          }
-        }
-      }
-    },
-    "A PC is using the camera" : {
+    "A PC Is Using the Camera" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein PC nutzt die Kamera"
+          }
+        }
+      }
+    },
+    "A PC is controlling this %@ (hosted mode). Stop that first." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein PC steuert dieses %@ (Hosted Mode). Diesen zuerst beenden."
+          }
+        }
+      }
+    },
+    "A PC is controlling this %@. The scan stands still meanwhile." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein PC steuert dieses %@. Der Scan ruht solange."
           }
         }
       }
@@ -602,13 +858,13 @@
         }
       }
     },
-    "A calibration for this focus is saved. Check it: Check, then tilt the iPhone slowly around the board for a few seconds. If it no longer fits, the step turns into a full calibration on its own." : {
+    "A calibration for this focus is saved. Tap Check, then tilt the %@ slowly around the board for a few seconds." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Für diesen Fokus ist eine Kalibrierung gesichert. Zum Kontrollieren auf „Prüfen“ tippen und das iPhone einige Sekunden langsam um die Tafel neigen. Passt sie nicht mehr, wird der Schritt von selbst zur vollständigen Kalibrierung."
+            "value" : "Für diesen Fokus ist eine Kalibrierung gesichert. Auf „Prüfen“ tippen und das %@ einige Sekunden langsam um die Tafel neigen."
           }
         }
       }
@@ -635,46 +891,35 @@
         }
       }
     },
-    "A program on a PC controls this iPhone over the network: it locks the camera, takes stills, films and reads the motion sensors. While this is on, the app's own scan stands still." : {
+    "A program on a PC controls this %@ over the network: it locks the camera, takes stills, films and reads the motion sensors. While this is on, the app's own scan stands still." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Programm auf einem PC steuert dieses iPhone über das Netzwerk: Es fixiert die Kamera, nimmt Fotos und Videos auf und liest die Bewegungssensoren. Solange dies aktiv ist, ruht der Scan der App."
+            "value" : "Ein Programm auf einem PC steuert dieses %@ über das Netzwerk: Es fixiert die Kamera, nimmt Fotos und Videos auf und liest die Bewegungssensoren. Solange dies aktiv ist, ruht der Scan der App."
           }
         }
       }
     },
-    "A program on a PC on this Wi-Fi takes over the camera and the motion sensors: it locks the camera, takes stills, films and sees the preview" : {
+    "A program on a PC takes over the camera and the motion sensors. You choose the network it connects over: Wi-Fi, hotspot, cable or VPN" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Programm auf einem PC im selben WLAN übernimmt Kamera und Bewegungssensoren: Es fixiert die Kamera, nimmt Fotos und Videos auf und sieht die Vorschau"
+            "value" : "Ein Programm auf einem PC übernimmt Kamera und Bewegungssensoren. Das Netzwerk für die Verbindung ist wählbar: WLAN, Hotspot, Kabel oder VPN"
           }
         }
       }
     },
-    "A scan is still open on this iPhone. Finish or discard it first." : {
+    "A scan is still open on this %@. Finish or discard it first." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Auf diesem iPhone ist noch ein Scan offen. Zuerst abschließen oder verwerfen."
-          }
-        }
-      }
-    },
-    "A scan is still open on this phone. Finish or discard it first." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auf diesem iPhone ist noch ein Scan offen. Zuerst abschließen oder verwerfen."
+            "value" : "Auf diesem %@ ist noch ein Scan offen. Zuerst abschließen oder verwerfen."
           }
         }
       }
@@ -822,7 +1067,7 @@
         }
       }
     },
-    "Another board" : {
+    "Another Board" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -844,7 +1089,7 @@
         }
       }
     },
-    "Auto (both)" : {
+    "Auto (Both)" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -888,7 +1133,7 @@
         }
       }
     },
-    "Autofocus again" : {
+    "Autofocus Again" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -910,13 +1155,13 @@
         }
       }
     },
-    "Automatic uses Wi-Fi, without it the iPhone's hotspot or a cable." : {
+    "Automatic uses Wi-Fi, without it the %@'s hotspot or a cable." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Automatisch“ nutzt das WLAN, ohne WLAN den Persönlichen Hotspot des iPhone oder ein Kabel."
+            "value" : "„Automatisch“ nutzt das WLAN, ohne WLAN den Persönlichen Hotspot des %@ oder ein Kabel."
           }
         }
       }
@@ -998,13 +1243,35 @@
         }
       }
     },
-    "Board OK" : {
+    "Board Detector" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tafel bestätigen"
+            "value" : "Tafelerkennung"
+          }
+        }
+      }
+    },
+    "Board Pose" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tafelpose"
+          }
+        }
+      }
+    },
+    "Board Size" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tafelgröße"
           }
         }
       }
@@ -1042,17 +1309,6 @@
         }
       }
     },
-    "Board detector" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tafelerkennung"
-          }
-        }
-      }
-    },
     "Board fit error" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1075,28 +1331,6 @@
         }
       }
     },
-    "Board pose" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tafelpose"
-          }
-        }
-      }
-    },
-    "Board size" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tafelgröße"
-          }
-        }
-      }
-    },
     "Board views collected before each solve" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1108,7 +1342,7 @@
         }
       }
     },
-    "Boards to print, A4 to A0 (PDF)" : {
+    "Boards to Print, A4 to A0 (PDF)" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -1119,7 +1353,7 @@
         }
       }
     },
-    "By time" : {
+    "By Time" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -1152,13 +1386,13 @@
         }
       }
     },
-    "Calibrates itself against the board while you turn the iPhone, then checks every board pose against the gyroscope and gravity and settles ambiguous ones" : {
+    "Calibrates itself against the board while you turn the %@, then checks every board pose against the gyroscope and gravity and settles ambiguous ones" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kalibriert sich beim Drehen des iPhone an der Tafel, prüft dann jede Tafelpose mit Gyroskop und Schwerkraft und entscheidet mehrdeutige Fälle"
+            "value" : "Kalibriert sich beim Drehen des %@ an der Tafel, prüft dann jede Tafelpose mit Gyroskop und Schwerkraft und entscheidet mehrdeutige Fälle"
           }
         }
       }
@@ -1196,13 +1430,35 @@
         }
       }
     },
-    "Camera & exposure" : {
+    "Camera & Exposure" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kamera & Belichtung"
+          }
+        }
+      }
+    },
+    "Camera Access Is Off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Kamerazugriff"
+          }
+        }
+      }
+    },
+    "Camera Calibration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamerakalibrierung"
           }
         }
       }
@@ -1218,24 +1474,13 @@
         }
       }
     },
-    "Camera access is off" : {
+    "Camera Maximum" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kein Kamerazugriff"
-          }
-        }
-      }
-    },
-    "Camera calibration" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kamerakalibrierung"
+            "value" : "Maximum der Kamera"
           }
         }
       }
@@ -1258,17 +1503,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kamera für den PC"
-          }
-        }
-      }
-    },
-    "Camera maximum" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Maximum der Kamera"
           }
         }
       }
@@ -1317,13 +1551,24 @@
         }
       }
     },
-    "Change board" : {
+    "Change Board" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tafel ändern"
+          }
+        }
+      }
+    },
+    "Change the distance by 5 cm or more between sweeps. The plane is checked on stripes it was not fitted to, and fitted afresh on every launch: the laser mount may have moved." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den Abstand zwischen den Durchgängen um 5 cm oder mehr ändern. Geprüft wird die Ebene an Linien, die nicht in die Anpassung eingegangen sind. Sie wird bei jedem App-Start neu bestimmt, weil sich die Laserhalterung bewegt haben kann."
           }
         }
       }
@@ -1390,6 +1635,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Farben der Punktwolke"
+          }
+        }
+      }
+    },
+    "Confirm Board" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tafel bestätigen"
           }
         }
       }
@@ -1537,6 +1793,28 @@
         }
       }
     },
+    "Delete Calibration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalibrierung löschen"
+          }
+        }
+      }
+    },
+    "Delete Laser Plane" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laserebene löschen"
+          }
+        }
+      }
+    },
     "Delete Scan" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1592,7 +1870,7 @@
         }
       }
     },
-    "Detector & overlay" : {
+    "Detector & Overlay" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -1614,7 +1892,7 @@
         }
       }
     },
-    "Discard this scan?" : {
+    "Discard This Scan?" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -1691,17 +1969,6 @@
         }
       }
     },
-    "Drop plane" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ebene verwerfen"
-          }
-        }
-      }
-    },
     "Easy Scanner" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1757,13 +2024,13 @@
         }
       }
     },
-    "Enter this on the PC as the iPhone's address. Lock the camera, here or from the PC, before a scan." : {
+    "Enter this on the PC as the %@'s address. Lock the camera, here or from the PC, before a scan." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Auf dem PC als Adresse des iPhone eingeben. Vor einem Scan die Kamera fixieren, hier oder vom PC aus."
+            "value" : "Auf dem PC als Adresse des %@ eingeben. Vor einem Scan die Kamera fixieren, hier oder vom PC aus."
           }
         }
       }
@@ -1801,7 +2068,7 @@
         }
       }
     },
-    "Every N seconds" : {
+    "Every N Seconds" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -2010,6 +2277,17 @@
         }
       }
     },
+    "Fit Now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt anpassen"
+          }
+        }
+      }
+    },
     "Focus" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2032,29 +2310,7 @@
         }
       }
     },
-    "Force fit" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fit erzwingen"
-          }
-        }
-      }
-    },
-    "Forget K" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "K verwerfen"
-          }
-        }
-      }
-    },
-    "Frame rate" : {
+    "Frame Rate" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -2241,13 +2497,24 @@
         }
       }
     },
-    "Hide details" : {
+    "Hide Details" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Details ausblenden"
+          }
+        }
+      }
+    },
+    "Hide Read-Out" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messwerte ausblenden"
           }
         }
       }
@@ -2263,13 +2530,24 @@
         }
       }
     },
-    "Hold the iPhone where you will scan from, about as far from the board as from the object, and wait until the picture is sharp. Lock the focus there; the saved calibration's focus is offered too, and it makes the camera step a short check." : {
+    "Hold it about as far from the board as from the object. A saved calibration's focus can be used instead: the camera step is then a short check." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das iPhone dorthin halten, von wo gescannt wird, etwa so weit von der Tafel wie vom Objekt, und warten, bis das Bild scharf ist. Dort den Fokus sperren. Auch der Fokus der gesicherten Kalibrierung steht zur Wahl; dann ist der Kameraschritt nur eine kurze Prüfung."
+            "value" : "Etwa so weit von der Tafel wie vom Objekt halten. Stattdessen lässt sich der Fokus einer gesicherten Kalibrierung verwenden; dann ist der Kameraschritt nur eine kurze Prüfung."
+          }
+        }
+      }
+    },
+    "Hold the %@ at your scanning distance and wait until the picture is sharp. Then lock the focus." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das %@ im Scan-Abstand halten und warten, bis das Bild scharf ist. Dann den Fokus sperren."
           }
         }
       }
@@ -2292,28 +2570,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hosted Mode"
-          }
-        }
-      }
-    },
-    "Hosted mode" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hosted Mode"
-          }
-        }
-      }
-    },
-    "Hosted mode is on. Stop it to scan on this iPhone." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Hosted Mode ist aktiv. Zum Scannen auf diesem iPhone beenden."
           }
         }
       }
@@ -2351,13 +2607,13 @@
         }
       }
     },
-    "How many times better the pose must fit than its mirror image; below 3 the view is ambiguous: tilt the iPhone" : {
+    "How many times better the pose must fit than its mirror image; below 3 the view is ambiguous: tilt the %@" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um wie viel besser die Pose passen muss als ihr Spiegelbild; unter 3 ist die Ansicht mehrdeutig: das iPhone neigen"
+            "value" : "Um wie viel besser die Pose passen muss als ihr Spiegelbild; unter 3 ist die Ansicht mehrdeutig: das %@ neigen"
           }
         }
       }
@@ -2384,6 +2640,17 @@
         }
       }
     },
+    "If the saved calibration no longer fits, the step turns into a full calibration on its own." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passt die gesicherte Kalibrierung nicht mehr, wird der Schritt von selbst zur vollständigen Kalibrierung."
+          }
+        }
+      }
+    },
     "In tenths of an EV; below 0 is darker" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2406,7 +2673,7 @@
         }
       }
     },
-    "Interval or movement, whichever first" : {
+    "Interval or Movement, Whichever First" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -2417,13 +2684,13 @@
         }
       }
     },
-    "Its points and photos are deleted from the iPhone." : {
+    "Its points and photos are deleted from the %@." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seine Punkte und Fotos werden vom iPhone gelöscht."
+            "value" : "Seine Punkte und Fotos werden vom %@ gelöscht."
           }
         }
       }
@@ -2483,6 +2750,17 @@
         }
       }
     },
+    "Keep the board empty and the laser on. Tap Start, then sweep the stripe across the board at different tilts and distances." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Tafel leer lassen und den Laser einschalten. „Start“ antippen und die Linie mit wechselnder Neigung und wechselndem Abstand über die Tafel führen."
+          }
+        }
+      }
+    },
     "Kind" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2516,18 +2794,7 @@
         }
       }
     },
-    "Laser colour" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Laserfarbe"
-          }
-        }
-      }
-    },
-    "Laser detector" : {
+    "Laser Detector" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -2538,24 +2805,24 @@
         }
       }
     },
-    "Laser on, nothing on the board. Start, then sweep the stripe across the board, changing the iPhone's tilt and its distance (by 5 cm or more) between sweeps. The plane is checked on stripes it was not fitted to. The plane is fitted afresh on every launch: the laser mount may have moved." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Laser an, nichts auf der Tafel. „Start“ antippen und die Linie über die Tafel führen; zwischen den Durchgängen Neigung und Abstand des iPhone ändern (um 5 cm oder mehr). Geprüft wird die Ebene an Linien, die nicht in die Anpassung eingegangen sind. Sie wird bei jedem App-Start neu bestimmt, weil sich die Laserhalterung bewegt haben kann."
-          }
-        }
-      }
-    },
-    "Laser plane" : {
+    "Laser Plane" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Laserebene"
+          }
+        }
+      }
+    },
+    "Laser colour" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laserfarbe"
           }
         }
       }
@@ -2571,7 +2838,7 @@
         }
       }
     },
-    "Laser: off" : {
+    "Laser: Off" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -2582,7 +2849,7 @@
         }
       }
     },
-    "Laser: on" : {
+    "Laser: On" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -2615,13 +2882,13 @@
         }
       }
     },
-    "Lay the printed board flat and point the iPhone at it. When the grid lies on the print, it is your board: confirm it. The board's numbers are printed on the sheet." : {
+    "Lay the printed board flat and point the %@ at it. Confirm the board when the grid lies on the print." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die gedruckte Tafel flach hinlegen und das iPhone darauf richten. Liegt das Raster auf dem Druck, ist es die richtige Tafel: bestätigen. Die Werte der Tafel stehen auf dem Blatt."
+            "value" : "Die gedruckte Tafel flach hinlegen und das %@ darauf richten. Liegt das Raster auf dem Druck, die Tafel bestätigen."
           }
         }
       }
@@ -2637,13 +2904,24 @@
         }
       }
     },
-    "Let a PC control this iPhone" : {
+    "Let a PC control this %@" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone von einem PC steuern lassen"
+            "value" : "%@ von einem PC steuern lassen"
+          }
+        }
+      }
+    },
+    "Let the board visit every part of the picture." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Tafel soll jeden Bildbereich erreichen."
           }
         }
       }
@@ -2677,6 +2955,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Linien"
+          }
+        }
+      }
+    },
+    "Listen On" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lauschen auf"
           }
         }
       }
@@ -2747,6 +3036,28 @@
         }
       }
     },
+    "Lock Focus" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokus sperren"
+          }
+        }
+      }
+    },
+    "Lock Focus Here" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokus hier sperren"
+          }
+        }
+      }
+    },
     "Lock Focus and Exposure" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2758,7 +3069,7 @@
         }
       }
     },
-    "Lock a step farther" : {
+    "Lock a Step Farther" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -2769,35 +3080,13 @@
         }
       }
     },
-    "Lock a step nearer" : {
+    "Lock a Step Nearer" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eine Stufe näher sperren"
-          }
-        }
-      }
-    },
-    "Lock focus" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fokus sperren"
-          }
-        }
-      }
-    },
-    "Lock focus here" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fokus hier sperren"
           }
         }
       }
@@ -3011,24 +3300,24 @@
         }
       }
     },
-    "Motion blurs a photo: it waits until the iPhone is this steady" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bewegung macht Fotos unscharf: Es wird gewartet, bis das iPhone so ruhig ist"
-          }
-        }
-      }
-    },
-    "Motion sensors" : {
+    "Motion Sensors" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bewegungssensoren"
+          }
+        }
+      }
+    },
+    "Motion blurs a photo: it waits until the %@ is this steady" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewegung macht Fotos unscharf: Es wird gewartet, bis das %@ so ruhig ist"
           }
         }
       }
@@ -3077,7 +3366,7 @@
         }
       }
     },
-    "New scan" : {
+    "New Scan" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -3308,18 +3597,18 @@
         }
       }
     },
-    "Off: this iPhone runs the engine. On: the scan screen streams the camera and the motion sensors to easyscanner-host on a PC on this Wi-Fi, which runs the engine and writes the capture; the iPhone shows its results and keeps the calibrations it saves" : {
+    "Off: this %@ runs the engine. On: the scan screen streams the camera and the motion sensors to easyscanner-host on a PC on this network, which runs the engine and writes the capture; the %@ shows its results and keeps the calibrations it saves" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aus: Die Engine läuft auf diesem iPhone. Ein: Der Scan-Bildschirm überträgt Kamera und Bewegungssensoren an easyscanner-host auf einem PC im selben WLAN. Dort läuft die Engine und schreibt die Aufzeichnung; das iPhone zeigt die Ergebnisse an und behält die gesicherten Kalibrierungen"
+            "value" : "Aus: Die Engine läuft auf diesem %@. Ein: Der Scan-Bildschirm überträgt Kamera und Bewegungssensoren an easyscanner-host auf einem PC in diesem Netzwerk. Dort läuft die Engine und schreibt die Aufzeichnung; das %@ zeigt die Ergebnisse an und behält die gesicherten Kalibrierungen"
           }
         }
       }
     },
-    "On move" : {
+    "On Move" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -3330,13 +3619,24 @@
         }
       }
     },
-    "On movement" : {
+    "On Movement" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bei Bewegung"
+          }
+        }
+      }
+    },
+    "Open Hosted Mode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hosted Mode öffnen"
           }
         }
       }
@@ -3348,17 +3648,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Einstellungen öffnen"
-          }
-        }
-      }
-    },
-    "Open hosted mode" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hosted Mode öffnen"
           }
         }
       }
@@ -3550,7 +3839,7 @@
         }
       }
     },
-    "Photo now" : {
+    "Photo Now" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -3561,7 +3850,7 @@
         }
       }
     },
-    "Photo timing" : {
+    "Photo Timing" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -3583,18 +3872,7 @@
         }
       }
     },
-    "Photos are for a textured mesh." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fotos dienen für ein texturiertes Mesh."
-          }
-        }
-      }
-    },
-    "Photos off" : {
+    "Photos Off" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -3605,13 +3883,24 @@
         }
       }
     },
-    "Photos on" : {
+    "Photos On" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fotos ein"
+          }
+        }
+      }
+    },
+    "Photos are for a textured mesh." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos dienen für ein texturiertes Mesh."
           }
         }
       }
@@ -3627,13 +3916,13 @@
         }
       }
     },
-    "Point the iPhone at the ChArUco board: the overlay shows the pose and its error." : {
+    "Point the %@ at the ChArUco board: the overlay shows the pose and its error." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das iPhone auf die ChArUco-Tafel richten: Das Overlay zeigt die Pose und ihren Fehler."
+            "value" : "Das %@ auf die ChArUco-Tafel richten: Das Overlay zeigt die Pose und ihren Fehler."
           }
         }
       }
@@ -3660,13 +3949,13 @@
         }
       }
     },
-    "Port %@ cannot be used (%@). Change it in Settings → Hosted mode → Connection → Port." : {
+    "Port %@ cannot be used (%@). Change it in Settings → Hosted Mode → Connection → Port." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Port %@ ist nicht verwendbar (%@). Ändern unter Einstellungen → Hosted Mode → Verbindung → Port."
+            "value" : "Port %@ kann nicht verwendet werden (%@). Ändern unter Einstellungen → Hosted Mode → Verbindung → Port."
           }
         }
       }
@@ -3726,7 +4015,7 @@
         }
       }
     },
-    "Printed board" : {
+    "Printed Board" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -3737,7 +4026,7 @@
         }
       }
     },
-    "Printing a board" : {
+    "Printing a Board" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -3759,13 +4048,13 @@
         }
       }
     },
-    "Put the object on the board. Start, then sweep the laser over it and walk slowly around it, the board always in view." : {
+    "Put the object on the board and tap Start. Sweep the laser over it while you walk slowly around it, the board always in view." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Objekt auf die Tafel stellen. „Start“ antippen, den Laser darüberführen und langsam darum herumgehen, die Tafel immer im Bild."
+            "value" : "Das Objekt auf die Tafel stellen und „Start“ antippen. Den Laser darüberführen und langsam darum herumgehen, die Tafel immer im Bild."
           }
         }
       }
@@ -3891,7 +4180,7 @@
         }
       }
     },
-    "Red / pink / magenta" : {
+    "Red / Pink / Magenta" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -3902,7 +4191,7 @@
         }
       }
     },
-    "Release focus" : {
+    "Release Focus" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -3924,7 +4213,7 @@
         }
       }
     },
-    "Reset view" : {
+    "Reset View" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -3968,7 +4257,7 @@
         }
       }
     },
-    "Rotate left" : {
+    "Rotate Left" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -3979,7 +4268,7 @@
         }
       }
     },
-    "Rotate right" : {
+    "Rotate Right" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -4001,13 +4290,13 @@
         }
       }
     },
-    "Run the engine on this iPhone instead? It can be moved back in Settings → Advanced → Engine." : {
+    "Run the engine on this %@ instead? It can be moved back in Settings → Advanced → Engine." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stattdessen die Engine auf diesem iPhone ausführen? Zurück auf den PC geht es unter Einstellungen → Erweitert → Engine."
+            "value" : "Stattdessen die Engine auf diesem %@ ausführen? Zurück auf den PC geht es unter Einstellungen → Erweitert → Engine."
           }
         }
       }
@@ -4023,7 +4312,7 @@
         }
       }
     },
-    "Save now" : {
+    "Save Now" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -4045,13 +4334,124 @@
         }
       }
     },
-    "Saved to %@/: %@ (%@ files). scan.ply is the cloud in mm, Z up; the folder as a whole is a scan session that photogrammetry tools can import.\nYou find it in the Files app under On My iPhone → Easy Scanner, or share it from here." : {
+    "Saved %lld of %lld scans. The others stay in the app." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gesichert in %@/: %@ (Dateien: %@). scan.ply ist die Punktwolke in mm, Z nach oben; der gesamte Ordner ist eine Scan-Sitzung, die Photogrammetrie-Programme importieren können.\nZu finden in der Dateien-App unter „Auf meinem iPhone“ → Easy Scanner, oder direkt hier teilen."
+            "value" : "%1$lld von %#@scans@ gesichert. Die übrigen bleiben in der App."
+          },
+          "substitutions" : {
+            "scans" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Scan"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Scans"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved %1$lld of %#@scans@. The others stay in the app."
+          },
+          "substitutions" : {
+            "scans" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg scan"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg scans"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Saved to %@/: %@ (%lld files). scan.ply is the cloud in mm, Z up; the folder as a whole is a scan session that photogrammetry tools can import.\nYou find it in the Files app under On My %@ → Easy Scanner, or share it from here." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesichert in %1$@/: %2$@ (%#@files@). scan.ply ist die Punktwolke in mm, Z nach oben; der gesamte Ordner ist eine Scan-Sitzung, die Photogrammetrie-Programme importieren können.\nZu finden in der Dateien-App unter „Auf meinem %4$@“ → Easy Scanner, oder direkt hier teilen."
+          },
+          "substitutions" : {
+            "files" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Datei"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg Dateien"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved to %1$@/: %2$@ (%#@files@). scan.ply is the cloud in mm, Z up; the folder as a whole is a scan session that photogrammetry tools can import.\nYou find it in the Files app under On My %4$@ → Easy Scanner, or share it from here."
+          },
+          "substitutions" : {
+            "files" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg file"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg files"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -4122,6 +4522,28 @@
         }
       }
     },
+    "Scan Gates" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan-Filter"
+          }
+        }
+      }
+    },
+    "Scan Setup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan einrichten"
+          }
+        }
+      }
+    },
     "Scan cloud" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4129,17 +4551,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scan-Punktwolke"
-          }
-        }
-      }
-    },
-    "Scan gates" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scan-Filter"
           }
         }
       }
@@ -4162,17 +4573,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scan-Sitzung"
-          }
-        }
-      }
-    },
-    "Scan setup" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scan einrichten"
           }
         }
       }
@@ -4320,7 +4720,7 @@
         }
       }
     },
-    "Show details" : {
+    "Show Details" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -4331,7 +4731,18 @@
         }
       }
     },
-    "Show in library" : {
+    "Show Read-Out" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messwerte einblenden"
+          }
+        }
+      }
+    },
+    "Show in Library" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -4463,6 +4874,17 @@
         }
       }
     },
+    "Start Scanning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan starten"
+          }
+        }
+      }
+    },
     "Start Serving the Camera" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4470,17 +4892,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kamera freigeben"
-          }
-        }
-      }
-    },
-    "Start scanning" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scan starten"
           }
         }
       }
@@ -4503,17 +4914,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„Start“ antippen und die Tafel langsam durchs Bild bewegen und neigen, bis „SAVED“ erscheint."
-          }
-        }
-      }
-    },
-    "Start, then move the iPhone slowly around the board: tilt it 30–45° to every side, near and far, so the board visits every part of the picture. It saves on its own." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„Start“ antippen und das iPhone langsam um die Tafel bewegen: nach allen Seiten um 30–45° neigen, nah und fern, sodass die Tafel jeden Bildbereich erreicht. Gesichert wird automatisch."
           }
         }
       }
@@ -4617,6 +5017,17 @@
         }
       }
     },
+    "Stop Hosted Mode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hosted Mode beenden"
+          }
+        }
+      }
+    },
     "Stop Hosted Mode?" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4624,17 +5035,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hosted Mode beenden?"
-          }
-        }
-      }
-    },
-    "Stop hosted mode" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hosted Mode beenden"
           }
         }
       }
@@ -4672,6 +5072,28 @@
         }
       }
     },
+    "Stream: the PC is connected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stream: Der PC ist verbunden"
+          }
+        }
+      }
+    },
+    "Stream: waiting for the PC" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stream: Warten auf den PC"
+          }
+        }
+      }
+    },
     "Stripe response floor" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4694,7 +5116,7 @@
         }
       }
     },
-    "Take a photo now" : {
+    "Take a Photo Now" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -4738,6 +5160,17 @@
         }
       }
     },
+    "Tap Start, then move the %@ slowly around the board, near and far, tilted 30–45° to every side. It saves on its own." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Start“ antippen und das %@ langsam um die Tafel bewegen, nah und fern, nach allen Seiten um 30–45° geneigt. Gesichert wird automatisch."
+          }
+        }
+      }
+    },
     "Target frame rate" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4760,13 +5193,13 @@
         }
       }
     },
-    "Tenths of a lens step: 0 is farthest, 10.0 nearest. iPhone gives no distance for them" : {
+    "Tenths of a lens step: 0 is farthest, 10.0 nearest. The %@ gives no distance for them" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zehntel einer Objektivstufe: 0 ist am weitesten, 10,0 am nächsten. Das iPhone liefert dazu keine Entfernung"
+            "value" : "Zehntel einer Objektivstufe: 0 ist am weitesten, 10,0 am nächsten. Das %@ liefert dazu keine Entfernung"
           }
         }
       }
@@ -4782,6 +5215,39 @@
         }
       }
     },
+    "The %@ is getting hot: the camera takes %@ frames a second until it has cooled down." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das %@ wird heiß: Bis zum Abkühlen nimmt die Kamera nur %@ Bilder pro Sekunde auf."
+          }
+        }
+      }
+    },
+    "The Board You Printed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gedruckte Tafel wählen"
+          }
+        }
+      }
+    },
+    "The PC's Engine Is Gone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Engine des PC ist nicht mehr da"
+          }
+        }
+      }
+    },
     "The PC's address" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4793,13 +5259,13 @@
         }
       }
     },
-    "The PC's address on this Wi-Fi: an IP address, or a name ending in .local, then a colon and the port, which is 8090 when it is left out. For example 192.168.0.215:8090." : {
+    "The PC's address on this network: an IP address, or a name ending in .local, then a colon and the port, which is 8090 when it is left out. For example 192.168.0.215:8090." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adresse des PC in diesem WLAN: eine IP-Adresse oder ein Name auf .local, dann Doppelpunkt und Port (ohne Angabe 8090). Zum Beispiel 192.168.0.215:8090."
+            "value" : "Adresse des PC in diesem Netzwerk: eine IP-Adresse oder ein Name auf .local, dann Doppelpunkt und Port (ohne Angabe 8090). Zum Beispiel 192.168.0.215:8090."
           }
         }
       }
@@ -4815,13 +5281,13 @@
         }
       }
     },
-    "The PC's engine is gone" : {
+    "The PC's engine is another version (a header of %@ values, this app's %@): what both know is shown" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Engine des PC ist nicht mehr da"
+            "value" : "Die Engine des PC hat eine andere Version (Header mit %@ Werten, in dieser App %@): Angezeigt wird, was beide kennen"
           }
         }
       }
@@ -4881,13 +5347,13 @@
         }
       }
     },
-    "The board you printed" : {
+    "The board's numbers are printed on the sheet." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gedruckte Tafel wählen"
+            "value" : "Die Werte der Tafel stehen auf dem Blatt."
           }
         }
       }
@@ -4969,17 +5435,6 @@
         }
       }
     },
-    "The iPhone is getting hot: the camera takes %@ frames a second until it has cooled down." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das iPhone wird heiß: Bis zum Abkühlen nimmt die Kamera nur %@ Bilder pro Sekunde auf."
-          }
-        }
-      }
-    },
     "The marker must be smaller than the square." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5035,35 +5490,35 @@
         }
       }
     },
-    "The port the iPhone listens on" : {
+    "The port the %@ listens on" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Port, auf dem das iPhone lauscht"
+            "value" : "Port, auf dem das %@ lauscht"
           }
         }
       }
     },
-    "The port the iPhone listens on while a PC controls it, 1024 to 65535. The PC reaches the iPhone at http://, the iPhone's address, a colon and this port." : {
+    "The port the %@ listens on while a PC controls it, 1024 to 65535. The PC reaches the %@ at http://, the %@'s address, a colon and this port." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Port, auf dem das iPhone lauscht, während ein PC es steuert, 1024 bis 65535. Der PC erreicht das iPhone unter http://, der Adresse des iPhone, einem Doppelpunkt und diesem Port."
+            "value" : "Port, auf dem das %@ lauscht, während ein PC es steuert, 1024 bis 65535. Der PC erreicht das %@ unter http://, der Adresse des %@, einem Doppelpunkt und diesem Port."
           }
         }
       }
     },
-    "The rolling shutter skews the picture while the iPhone moves" : {
+    "The rolling shutter skews the picture while the %@ moves" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Rolling Shutter verzerrt das Bild, während sich das iPhone bewegt"
+            "value" : "Der Rolling Shutter verzerrt das Bild, während sich das %@ bewegt"
           }
         }
       }
@@ -5167,13 +5622,13 @@
         }
       }
     },
-    "There is no password: anyone who reaches the iPhone on the chosen interface can use the camera. It is never served over the cellular network." : {
+    "There is no password: anyone who reaches the %@ on the chosen interface can use the camera. It is never served over the cellular network." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Es gibt kein Passwort: Wer das iPhone über die gewählte Schnittstelle erreicht, kann die Kamera nutzen. Über Mobilfunk wird sie nie freigegeben."
+            "value" : "Es gibt kein Passwort: Wer das %@ über die gewählte Schnittstelle erreicht, kann die Kamera nutzen. Über Mobilfunk wird sie nie freigegeben."
           }
         }
       }
@@ -5189,7 +5644,7 @@
         }
       }
     },
-    "Tilt down" : {
+    "Tilt Down" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -5200,7 +5655,7 @@
         }
       }
     },
-    "Tilt up" : {
+    "Tilt Up" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -5244,7 +5699,7 @@
         }
       }
     },
-    "Try the PC again" : {
+    "Try the PC Again" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -5310,7 +5765,7 @@
         }
       }
     },
-    "Unsaved scans" : {
+    "Unsaved Scans" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -5321,7 +5776,7 @@
         }
       }
     },
-    "Up to %lld mm high" : {
+    "Up to %lld mm High" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -5332,7 +5787,7 @@
         }
       }
     },
-    "Up to 160 mm high" : {
+    "Up to 160 mm High" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -5343,7 +5798,7 @@
         }
       }
     },
-    "Up to 80 mm high" : {
+    "Up to 80 mm High" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -5354,13 +5809,24 @@
         }
       }
     },
-    "Use calibrated" : {
+    "Use Saved Focus" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kalibrierten nutzen"
+            "value" : "Gesicherten Fokus nutzen"
+          }
+        }
+      }
+    },
+    "Use This %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses %@ nutzen"
           }
         }
       }
@@ -5383,17 +5849,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gyroskop verwenden"
-          }
-        }
-      }
-    },
-    "Use this iPhone" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieses iPhone nutzen"
           }
         }
       }
@@ -5552,13 +6007,13 @@
         }
       }
     },
-    "Where the scan's engine runs: this iPhone, or a PC on this Wi-Fi" : {
+    "Where the scan's engine runs: this %@, or a PC on this network" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wo die Engine läuft: auf diesem iPhone oder auf einem PC im selben WLAN"
+            "value" : "Wo die Engine läuft: auf diesem %@ oder auf einem PC in diesem Netzwerk"
           }
         }
       }
@@ -5581,6 +6036,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "WLAN"
+          }
+        }
+      }
+    },
+    "Working Volume" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitsvolumen"
           }
         }
       }
@@ -5618,7 +6084,7 @@
         }
       }
     },
-    "Zoom in" : {
+    "Zoom In" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -5629,13 +6095,57 @@
         }
       }
     },
-    "Zoom out" : {
+    "Zoom Out" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verkleinern"
+          }
+        }
+      }
+    },
+    "a new connection took its place" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eine neue Verbindung hat sie ersetzt"
+          }
+        }
+      }
+    },
+    "a stream is open: the profile cannot change until it is closed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein Stream ist offen: Das Profil lässt sich erst ändern, wenn er geschlossen ist"
+          }
+        }
+      }
+    },
+    "a vertex line is too long" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eine Punktzeile ist zu lang"
+          }
+        }
+      }
+    },
+    "another host is connected to this stream" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein anderer Host ist mit diesem Stream verbunden"
           }
         }
       }
@@ -5658,6 +6168,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Autofokus"
+          }
+        }
+      }
+    },
+    "autofocus did not finish within %@ ms: the lens is still moving" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autofokus nicht innerhalb von %@ ms fertig: Das Objektiv bewegt sich noch"
           }
         }
       }
@@ -5695,6 +6216,17 @@
         }
       }
     },
+    "busy: %@ in progress" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "beschäftigt: %@ läuft"
+          }
+        }
+      }
+    },
     "by time" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5702,6 +6234,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "nach Zeit"
+          }
+        }
+      }
+    },
+    "camera %@ has autofocus but no manual focus control" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamera %@ hat Autofokus, aber keine manuelle Fokussteuerung"
+          }
+        }
+      }
+    },
+    "camera %@ has no manual exposure control" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamera %@ hat keine manuelle Belichtungssteuerung"
+          }
+        }
+      }
+    },
+    "camera %@ is not there" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamera %@ ist nicht vorhanden"
+          }
+        }
+      }
+    },
+    "camera error: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamerafehler: %@"
+          }
+        }
+      }
+    },
+    "camera is %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamerastatus: %@"
+          }
+        }
+      }
+    },
+    "camera not ready" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamera nicht bereit"
           }
         }
       }
@@ -5739,6 +6337,94 @@
         }
       }
     },
+    "camera settings failed: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kameraeinstellungen fehlgeschlagen: %@"
+          }
+        }
+      }
+    },
+    "cannot configure the camera: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamera lässt sich nicht konfigurieren: %@"
+          }
+        }
+      }
+    },
+    "cannot configure the camera: it takes no video output" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamera lässt sich nicht konfigurieren: Sie nimmt keine Videoausgabe an"
+          }
+        }
+      }
+    },
+    "cannot focus: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokussieren nicht möglich: %@"
+          }
+        }
+      }
+    },
+    "cannot open the camera: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamera lässt sich nicht öffnen: %@"
+          }
+        }
+      }
+    },
+    "cannot open the camera: it takes no input" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamera lässt sich nicht öffnen: Sie nimmt keinen Eingang an"
+          }
+        }
+      }
+    },
+    "cannot reach %@ (%@)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nicht erreichbar (%@)"
+          }
+        }
+      }
+    },
+    "cannot resolve %@ (%@)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ lässt sich nicht auflösen (%@)"
+          }
+        }
+      }
+    },
     "cloud" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5772,6 +6458,17 @@
         }
       }
     },
+    "connection timed out" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeitüberschreitung bei der Verbindung"
+          }
+        }
+      }
+    },
     "corners" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5801,6 +6498,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "erledigt"
+          }
+        }
+      }
+    },
+    "drawn %@ ms after the exposure" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ms nach der Belichtung gezeichnet"
           }
         }
       }
@@ -5871,6 +6579,69 @@
         }
       }
     },
+    "engine %@ ms" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Engine %@ ms"
+          }
+        }
+      }
+    },
+    "exposure" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belichtung"
+          }
+        }
+      }
+    },
+    "file is shorter than its %lld vertices" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Datei ist kürzer als ihr %lld Punkt"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Datei ist kürzer als ihre %lld Punkte"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "file is shorter than its %lld vertex"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "file is shorter than its %lld vertices"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "fixed focus" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5878,6 +6649,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fixfokus"
+          }
+        }
+      }
+    },
+    "focus" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokus"
           }
         }
       }
@@ -5970,6 +6752,28 @@
         }
       }
     },
+    "lens moving" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objektiv bewegt sich"
+          }
+        }
+      }
+    },
+    "list properties on vertices are not supported" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listeneigenschaften bei Punkten werden nicht unterstützt"
+          }
+        }
+      }
+    },
     "locked" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5977,6 +6781,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "gesperrt"
+          }
+        }
+      }
+    },
+    "lost" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "verloren"
           }
         }
       }
@@ -6036,6 +6851,39 @@
         }
       }
     },
+    "native core failed to start: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nativer Kern konnte nicht starten: %@"
+          }
+        }
+      }
+    },
+    "no HELLO within %@ ms" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kein HELLO innerhalb von %@ ms"
+          }
+        }
+      }
+    },
+    "no PC address is set" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "keine PC-Adresse eingetragen"
+          }
+        }
+      }
+    },
     "no board" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6043,6 +6891,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "keine Tafel"
+          }
+        }
+      }
+    },
+    "no camera permission" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kein Kamerazugriff"
           }
         }
       }
@@ -6058,13 +6917,68 @@
         }
       }
     },
-    "no encoder on this iPhone films the camera at %@ fps for the PC" : {
+    "no connection to the PC" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kein Encoder dieses iPhone filmt die Kamera mit %@ fps für den PC"
+            "value" : "keine Verbindung zum PC"
+          }
+        }
+      }
+    },
+    "no connection to the host at %@ for %@ s: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "seit %2$@ s keine Verbindung zum Host %1$@: %3$@"
+          }
+        }
+      }
+    },
+    "no encoder on this %@ films the camera at %@ fps for the PC" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Encoder dieses %@ filmt die Kamera mit %@ fps für den PC"
+          }
+        }
+      }
+    },
+    "no end_header" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "end_header fehlt"
+          }
+        }
+      }
+    },
+    "no frame yet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "noch kein Bild"
+          }
+        }
+      }
+    },
+    "no host for %@ s" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "seit %@ s kein Host"
           }
         }
       }
@@ -6091,6 +7005,50 @@
         }
       }
     },
+    "no still stream" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kein Foto-Stream"
+          }
+        }
+      }
+    },
+    "no vertex element first" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "das erste Element ist nicht vertex"
+          }
+        }
+      }
+    },
+    "no x, y and z" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "x, y und z fehlen"
+          }
+        }
+      }
+    },
+    "not a PLY file" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "keine PLY-Datei"
+          }
+        }
+      }
+    },
     "not connected" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6109,6 +7067,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "nicht im Bild"
+          }
+        }
+      }
+    },
+    "nothing came for %@ s" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "seit %@ s nichts empfangen"
           }
         }
       }
@@ -6157,13 +7126,57 @@
         }
       }
     },
-    "pose ambiguous, tilt the iPhone" : {
+    "only binary little-endian and ascii PLY are supported (this one is %@)" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pose mehrdeutig, iPhone neigen"
+            "value" : "nur binäre Little-Endian- und ASCII-PLY werden unterstützt (diese Datei: %@)"
+          }
+        }
+      }
+    },
+    "photo not written: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto nicht geschrieben: %@"
+          }
+        }
+      }
+    },
+    "port %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Port %@"
+          }
+        }
+      }
+    },
+    "port %@: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Port %@: %@"
+          }
+        }
+      }
+    },
+    "pose ambiguous, tilt the %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pose mehrdeutig, %@ neigen"
           }
         }
       }
@@ -6212,6 +7225,50 @@
         }
       }
     },
+    "refused the host: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host abgelehnt: %@"
+          }
+        }
+      }
+    },
+    "refused: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "abgelehnt: %@"
+          }
+        }
+      }
+    },
+    "result %@ ms" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ergebnis %@ ms"
+          }
+        }
+      }
+    },
+    "result %@ ms (p95 %@)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ergebnis %@ ms (p95 %@)"
+          }
+        }
+      }
+    },
     "s" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6256,6 +7313,17 @@
         }
       }
     },
+    "still capture failed: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoaufnahme fehlgeschlagen: %@"
+          }
+        }
+      }
+    },
     "taking..." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6267,6 +7335,28 @@
         }
       }
     },
+    "the %@ is too hot: the camera slows down or stops" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das %@ ist zu heiß: Die Kamera wird langsamer oder stoppt"
+          }
+        }
+      }
+    },
+    "the PC takes no commands (it runs no engine)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der PC nimmt keine Befehle an (es läuft keine Engine)"
+          }
+        }
+      }
+    },
     "the PLY file" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6274,6 +7364,314 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "die PLY-Datei"
+          }
+        }
+      }
+    },
+    "the camera cannot add photos to a %@ video" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Kamera kann bei einem %@-Video keine Fotos aufnehmen"
+          }
+        }
+      }
+    },
+    "the camera cannot stream %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Kamera kann %@ nicht streamen"
+          }
+        }
+      }
+    },
+    "the camera closed before the photograph came" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Kamera wurde geschlossen, bevor das Foto da war"
+          }
+        }
+      }
+    },
+    "the camera could not meter: it does not answer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Kamera konnte nicht messen: Sie antwortet nicht"
+          }
+        }
+      }
+    },
+    "the camera delivered no photograph within %@ ms" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Kamera hat innerhalb von %@ ms kein Foto geliefert"
+          }
+        }
+      }
+    },
+    "the camera did not settle on the profile within %@ ms: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Kamera hat das Profil nicht innerhalb von %@ ms erreicht: %@"
+          }
+        }
+      }
+    },
+    "the camera did not take the profile: it does not answer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Kamera hat das Profil nicht übernommen: Sie antwortet nicht"
+          }
+        }
+      }
+    },
+    "the camera gave no JPEG" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Kamera hat kein JPEG geliefert"
+          }
+        }
+      }
+    },
+    "the camera is not available beside another app" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Kamera ist neben einer anderen App nicht verfügbar"
+          }
+        }
+      }
+    },
+    "the camera is not ready for a photograph" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Kamera ist nicht bereit für ein Foto"
+          }
+        }
+      }
+    },
+    "the camera offers no photo size with the shape of a %@ video" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Kamera bietet keine Fotogröße im Format eines %@-Videos"
+          }
+        }
+      }
+    },
+    "the camera reports no focus distance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Kamera meldet keine Fokusentfernung"
+          }
+        }
+      }
+    },
+    "the camera reports no frame" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Kamera meldet kein Bild"
+          }
+        }
+      }
+    },
+    "the camera stopped: the %@ is too hot" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamera gestoppt: Das %@ ist zu heiß"
+          }
+        }
+      }
+    },
+    "the camera was interrupted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Kamera wurde unterbrochen"
+          }
+        }
+      }
+    },
+    "the camera was taken by another app" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "eine andere App hat die Kamera übernommen"
+          }
+        }
+      }
+    },
+    "the connection ended before the host's HELLO" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Verbindung endete vor dem HELLO des Hosts"
+          }
+        }
+      }
+    },
+    "the connection to the PC was lost (%@)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Verbindung zum PC wurde unterbrochen (%@)"
+          }
+        }
+      }
+    },
+    "the connection was closed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Verbindung wurde geschlossen"
+          }
+        }
+      }
+    },
+    "the engine gave no reason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Engine hat keinen Grund genannt"
+          }
+        }
+      }
+    },
+    "the engine is not running" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Engine läuft nicht"
+          }
+        }
+      }
+    },
+    "the host closed the connection without END" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der Host hat die Verbindung ohne END geschlossen"
+          }
+        }
+      }
+    },
+    "the host ended the stream: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der Host hat den Stream beendet: %@"
+          }
+        }
+      }
+    },
+    "the host refused: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der Host hat abgelehnt: %@"
+          }
+        }
+      }
+    },
+    "the photograph has no timestamp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "das Foto hat keinen Zeitstempel"
+          }
+        }
+      }
+    },
+    "the stream cannot be set up: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der Stream lässt sich nicht einrichten: %@"
+          }
+        }
+      }
+    },
+    "the stream is closing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der Stream wird geschlossen"
+          }
+        }
+      }
+    },
+    "the stream to the PC is over (%@)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der Stream zum PC ist beendet (%@)"
           }
         }
       }
@@ -6333,6 +7731,17 @@
         }
       }
     },
+    "too many vertex properties" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zu viele Punkteigenschaften"
+          }
+        }
+      }
+    },
     "torch off" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6366,6 +7775,50 @@
         }
       }
     },
+    "unknown property type" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unbekannter Eigenschaftstyp"
+          }
+        }
+      }
+    },
+    "unnamed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unbenannt"
+          }
+        }
+      }
+    },
+    "vertex %lld has too few values" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punkt %lld hat zu wenige Werte"
+          }
+        }
+      }
+    },
+    "vertex %lld holds something that is no number" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punkt %lld enthält etwas, das keine Zahl ist"
+          }
+        }
+      }
+    },
     "waiting" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6373,6 +7826,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "wartet"
+          }
+        }
+      }
+    },
+    "writing %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "schreibt %@"
           }
         }
       }
