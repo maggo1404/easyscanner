@@ -69,17 +69,20 @@ a screenshot of every screen, started with `-ui-demo -ui-screen <name>`.
 
 ## Releases
 
-Run the **ios-release** workflow (version, notes) or push a tag
-`ios-v<version>`. It builds the IPA with that version and the run number as the
-build number, publishes the GitHub release `ios-v<version>` with
-`EasyScanner.ipa` (never as "latest", which stays the Android app's), and lists
-it in [`altsource.json`](altsource.json) on the default branch with a commit by
+Publish a release on GitHub with a new tag `ios-v<version>` (`v<version>` works
+too), up to three numbers. That starts the **ios-release** workflow: it builds
+the IPA with that version and the run number as the build number, attaches
+`EasyScanner.ipa` to the release, and lists it in
+[`altsource.json`](altsource.json) on the default branch with a commit by
 `github-actions[bot]` (`scripts/update-altsource.py`). The default branch must
-have `ios/`, and accept that push; if only the listing failed, use **Re-run
-failed jobs** on that run.
+accept that push; if only the listing failed, use **Re-run failed jobs** on that
+run.
 
-A version below 1.0 is a beta: a pre-release titled "iOS <version> Beta". Notes
-left empty come from `release-notes/<version>.md`, if there is one.
+The workflow can also be run from Actions with a version: it fills the release
+of that version, or makes one if there is none.
+
+A version below 1.0 is a beta: the workflow marks it as a pre-release and puts
+`release-notes/<version>.md`, if there is one, above the release's text.
 
 ## Structure
 

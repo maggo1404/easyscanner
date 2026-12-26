@@ -1,24 +1,26 @@
 name: ios-release
 
-# Releases the iOS app: builds the unsigned IPA, publishes GitHub release
-# ios-v<version> with it (never marked "latest": that is the Android app's),
-# and lists it in ios/altsource.json on the default branch, which SideInstaller
-# reads. A version below 1.0 is a beta: a pre-release on GitHub, "Beta" in its
-# title. Without notes given, ios/release-notes/<version>.md is taken. Run it from Actions (version, notes) or push a tag ios-v<version>.
+# Builds the unsigned IPA for every GitHub release and attaches it. Starts when
+# a release is published on GitHub with a tag ios-v<version> or v<version>, or
+# from Actions with a version: then it fills the release of that version, or
+# makes one named ios-v<version>. At the end the version is listed in
+# ios/altsource.json on the default branch, which SideInstaller reads.
+# A version below 1.0 is a beta: a pre-release on GitHub, and its notes begin
+# with ios/release-notes/<version>.md, if there is one.
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       version:
-        description: "Version, e.g. 0.0.1 (released as ios-v0.0.1; below 1.0 as a beta)"
+        description: "Version, e.g. 0.0.1 (below 1.0 it becomes a beta)"
         required: true
         type: string
       notes:
-        description: 'Release notes (Markdown), \n for a line break; empty: ios/release-notes/<version>.md'
+        description: 'Notes for a new release (Markdown), \n for a line break; empty: ios/release-notes/<version>.md'
         required: false
         type: string
-  push:
-    tags: ["ios-v*"]
 
 concurrency:
   group: ios-release
@@ -35,44 +37,57 @@ jobs:
       contents: write # the release and its tag
     outputs:
       version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
       sha256: ${{ steps.publish.outputs.sha256 }}
     steps:
-      - uses: actions/checkout@v4
-
-      # inputs and ref names reach the scripts through env only
+      # inputs and tag names reach the scripts through env only
       - name: Check the version
         id: meta
         env:
           VERSION_INPUT: ${{ inputs.version }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
-            version="${GITHUB_REF_NAME#ios-v}"
-          else
-            version="${VERSION_INPUT#ios-}"
-            version="${version#v}"
-          fi
+          given="${RELEASE_TAG:-$VERSION_INPUT}"
+          version="${given#ios-}"
+          version="${version#v}"
           if [[ ! "$version" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
-            echo "::error::The version must be up to three numbers, like 1.0.0"
+            echo "::error::'$given' is no version: name the release's tag ios-v and up to three numbers, like ios-v1.0.0"
             exit 1
           fi
-          if gh release view "ios-v$version" >/dev/null 2>&1; then
-            echo "::error::ios-v$version is released already"
-            exit 1
+          tag="$RELEASE_TAG"
+          if [ -z "$tag" ]; then
+            for t in "ios-v$version" "v$version"; do
+              if gh release view "$t" >/dev/null 2>&1; then tag="$t"; break; fi
+            done
           fi
-          if [ "$GITHUB_EVENT_NAME" != push ] &&
-             git ls-remote --exit-code --tags origin "refs/tags/ios-v$version" >/dev/null 2>&1; then
-            echo "::error::the tag ios-v$version exists on another commit; release it by pushing it, or delete it"
-            exit 1
+          exists=true
+          if [ -z "$tag" ]; then
+            exists=false
+            tag="ios-v$version"
+            if gh api "repos/$GH_REPO/git/ref/tags/$tag" --silent 2>/dev/null; then
+              echo "::error::the tag $tag exists without a release; publish a release for it, which starts this workflow"
+              exit 1
+            fi
           fi
           # what lists the release must be there before anything is published
           gh api "repos/$GH_REPO/contents/ios/scripts/update-altsource.py" --silent || {
             echo "::error::the default branch has no ios/scripts/update-altsource.py yet; merge the app first"
             exit 1
           }
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+          {
+            echo "version=$version"
+            echo "tag=$tag"
+            echo "exists=$exists"
+            # an existing release is built from its own commit
+            if [ "$exists" = true ]; then echo "ref=refs/tags/$tag"; else echo "ref=$GITHUB_SHA"; fi
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.meta.outputs.ref }}
 
       - name: Xcode 27
         run: |
@@ -115,14 +130,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ steps.meta.outputs.version }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          EXISTS: ${{ steps.meta.outputs.exists }}
           NOTES: ${{ inputs.notes }}
         run: |
           set -euo pipefail
           ipa=ios/build/EasyScanner.ipa
           notes="$RUNNER_TEMP/notes.md"
-          if [ -n "$NOTES" ]; then
-            printf '%s\n' "${NOTES//\\n/$'\n'}" > "$notes"
-          elif [ -f "ios/release-notes/$VERSION.md" ]; then
+          title="iOS $VERSION"
+          kind=()
+          if [[ "$VERSION" =~ ^0+(\.|$) ]]; then
+            title="$title Beta"
+            kind=(--prerelease)
+          fi
+          if [ -f "ios/release-notes/$VERSION.md" ]; then
             cp "ios/release-notes/$VERSION.md" "$notes"
           else
             {
@@ -131,19 +152,24 @@ jobs:
               echo "Scanning on a real iPhone has not been verified yet."
             } > "$notes"
           fi
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
-            where=(--verify-tag)
+          if [ "$EXISTS" = true ]; then
+            # someone wrote this release: its own title and text stay, ours comes above the text once
+            name="$(gh release view "$TAG" --json name --jq .name)"
+            if [ -n "$name" ] && [ "$name" != "$TAG" ]; then title="$name"; fi
+            gh release view "$TAG" --json body --jq .body > "$RUNNER_TEMP/body.md"
+            if grep -qxF -- "$(head -n 1 "$notes")" <(tr -d '\r' < "$RUNNER_TEMP/body.md"); then
+              cp "$RUNNER_TEMP/body.md" "$notes"
+            else
+              { echo; cat "$RUNNER_TEMP/body.md"; } >> "$notes"
+            fi
+            gh release upload "$TAG" "$ipa" --clobber
+            gh release edit "$TAG" --title "$title" --notes-file "$notes" ${kind[@]+"${kind[@]}"}
           else
-            where=(--target "$GITHUB_SHA")
+            if [ -n "$NOTES" ]; then printf '%s\n' "${NOTES//\\n/$'\n'}" > "$notes"; fi
+            # never "latest": that is the Android app's
+            gh release create "$TAG" "$ipa" --title "$title" --notes-file "$notes" \
+              --latest=false --target "$GITHUB_SHA" ${kind[@]+"${kind[@]}"}
           fi
-          title="iOS $VERSION"
-          kind=(--latest=false)
-          if [[ "$VERSION" =~ ^0+(\.|$) ]]; then
-            title="$title Beta"
-            kind+=(--prerelease)
-          fi
-          gh release create "ios-v$VERSION" "$ipa" --title "$title" --notes-file "$notes" \
-            "${kind[@]}" "${where[@]}"
           echo "sha256=$(shasum -a 256 "$ipa" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
   altsource:
@@ -162,17 +188,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ github.event.repository.default_branch }}
           VERSION: ${{ needs.release.outputs.version }}
+          TAG: ${{ needs.release.outputs.tag }}
           SHA256: ${{ needs.release.outputs.sha256 }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          gh api "repos/$GITHUB_REPOSITORY/releases/tags/ios-v$VERSION" > "$RUNNER_TEMP/release.json"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > "$RUNNER_TEMP/release.json"
           # someone else may push in between: start again from the branch as it is
           for attempt in 1 2 3 4 5; do
             git fetch --depth 1 origin "$BRANCH"
             git reset --hard FETCH_HEAD
-            python3 ios/scripts/update-altsource.py --release-json "$RUNNER_TEMP/release.json" --sha256 "$SHA256"
+            python3 ios/scripts/update-altsource.py --release-json "$RUNNER_TEMP/release.json" --version "$VERSION" --sha256 "$SHA256"
             if git diff --quiet -- ios/altsource.json; then
               exit 0
             fi
