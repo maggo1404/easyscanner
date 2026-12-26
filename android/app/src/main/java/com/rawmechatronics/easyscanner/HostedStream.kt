@@ -24,6 +24,7 @@ class HostedStream(val session: StreamSession, private val server: ServerSocket)
     @Volatile private var lastHostNs = System.nanoTime()
     /** Connections whose `HELLO`s are not over. */
     private val handshakes = AtomicInteger()
+    private val accepting = Thread({ accept() }, "stream-accept").apply { isDaemon = true }
 
     /** The port the host connects to. */
     val port: Int get() = server.localPort
@@ -31,7 +32,7 @@ class HostedStream(val session: StreamSession, private val server: ServerSocket)
     /** Starts listening; returns this. */
     fun start(): HostedStream {
         session.closeHooks += { closeServer() }
-        Thread({ accept() }, "stream-accept").apply { isDaemon = true }.start()
+        accepting.start()
         Thread({ watch() }, "stream-idle").apply { isDaemon = true }.start()
         return this
     }
@@ -86,10 +87,20 @@ class HostedStream(val session: StreamSession, private val server: ServerSocket)
         }
     }
 
+    /**
+     * The port is free when this returns: the system keeps it until the thread
+     * waiting in `accept` has let go, and the next stream opens the same one.
+     */
     private fun closeServer() {
         try {
             server.close()
         } catch (_: IOException) {
+        }
+        if (Thread.currentThread() === accepting) return
+        try {
+            accepting.join(1000)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
         }
     }
 

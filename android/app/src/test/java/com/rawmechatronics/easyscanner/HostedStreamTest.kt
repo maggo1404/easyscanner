@@ -57,8 +57,8 @@ class HostedStreamTest {
 
     /**
      * A free port below the ones the system hands out itself (from 32768 on
-     * Linux, 49152 elsewhere): a stream opens its port again after a close,
-     * and no connection or port-0 socket can have got it in between.
+     * Linux, 49152 elsewhere): no connection or port-0 socket can get it
+     * before the stream opens it, or between two streams.
      */
     private fun freePort(): Int {
         while (true) {
@@ -327,6 +327,14 @@ class HostedStreamTest {
         assertEquals(200, r.code)
         assertTrue(r.json.isNull("stream_id"))
         assertEquals("closed", r.json.getString("state"))
+    }
+
+    @Test
+    fun aStreamOpensAgainOnItsPortRightAfterTheClose() {
+        repeat(100) {
+            open()
+            assertEquals(200, call("POST", "/stream/close", "{}").code)
+        }
     }
 
     @Test
