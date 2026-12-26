@@ -53,7 +53,8 @@ final class ScreenshotTests: XCTestCase {
                 }
                 app.launch()
                 let marker = app.descendants(matching: .any).matching(identifier: "screen-\(screen)").firstMatch
-                XCTAssertTrue(marker.waitForExistence(timeout: 30), "screen-\(screen) did not appear")
+                // the scan screens walk through the whole calibration, and the CI machine stalls at times
+                XCTAssertTrue(marker.waitForExistence(timeout: 90), "screen-\(screen) did not appear")
                 // the rotation and the first frames of the demo settle
                 Thread.sleep(forTimeInterval: 1.5)
                 let shot = XCUIScreen.main.screenshot()

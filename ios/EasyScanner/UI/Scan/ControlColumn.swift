@@ -258,20 +258,17 @@ struct ControlColumn: View {
                 PrimaryActionButton(String(localized: "Open Hosted Mode")) { open(.hosted) }
             } else {
                 if !typeSize.isAccessibilitySize { progressPanels }
-                if titleInBar {
-                    // beside the camera the height is short
+                if !typeSize.isAccessibilitySize {
+                    // beside or below the camera the height is short
                     PackedActions(packed) { action in
                         if action.id == model.panel.primary?.id { primaryButton(action) } else { secondaryButton(action) }
                     }
-                } else {
-                    if !typeSize.isAccessibilitySize, !model.showSetupForm { secondaryRow }
-                    if let primary = model.panel.primary {
-                        primaryButton(primary)
-                    }
+                } else if let primary = model.panel.primary {
+                    primaryButton(primary)
                 }
             }
         }
-        .environment(\.lowActions, titleInBar)
+        .environment(\.lowActions, !typeSize.isAccessibilitySize)
         // pinned: larger than this it would leave no room for the instruction
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .padding(.horizontal, Theme.Spacing.l)

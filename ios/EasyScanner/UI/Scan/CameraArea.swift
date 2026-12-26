@@ -37,6 +37,13 @@ struct CameraArea: View {
                 readouts
             }
         }
+        // in portrait the picture lies under the status bar, whose text follows the appearance
+        .overlay(alignment: .top) {
+            Color.clear
+                .frame(height: 0)
+                .background(.regularMaterial, ignoresSafeAreaEdges: .top)
+                .accessibilityHidden(true)
+        }
     }
 
     private var blocked: Bool { model.cameraPermission == .denied || model.hostedActive }
