@@ -72,15 +72,32 @@ jobs:
       - name: Test the listing script
         run: python3 -B -m unittest discover -s ios/scripts
 
-      - name: Build and test
+      - name: Build
         run: |
-          set -o pipefail
-          xcodebuild test \
+          xcodebuild build-for-testing \
+            -project ios/EasyScanner.xcodeproj -scheme EasyScanner \
+            -destination "id=$SIMULATOR" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData"
+
+      - name: Unit tests
+        run: |
+          xcodebuild test-without-building \
+            -project ios/EasyScanner.xcodeproj -scheme EasyScanner \
+            -destination "id=$SIMULATOR" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -only-testing:EasyScannerTests -parallel-testing-enabled NO
+
+      # a screen gets a second try: a busy runner's simulator now and then
+      # fails to launch the app at all
+      - name: Screens
+        run: |
+          xcodebuild test-without-building \
             -project ios/EasyScanner.xcodeproj -scheme EasyScanner \
             -destination "id=$SIMULATOR" \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -resultBundlePath "$RUNNER_TEMP/EasyScanner.xcresult" \
-            -parallel-testing-enabled NO
+            -only-testing:EasyScannerUITests -parallel-testing-enabled NO \
+            -retry-tests-on-failure -test-iterations 2
 
       - name: Export the screenshots
         if: always()

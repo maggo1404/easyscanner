@@ -70,8 +70,9 @@ enum DemoScreens {
         if screen == "scan-laser" {
             return await until({ (model.panel.progress?.current ?? 0) >= 1 })
         }
-        guard await until({ (model.panel.progress?.current ?? 0) >= 3 }) else { return false }
-        press(model, .planeForce)
+        // on a slow machine the plane may be found by itself before this looks
+        guard await until({ model.step == .setup || (model.panel.progress?.current ?? 0) >= 3 }) else { return false }
+        if model.step == .laser { press(model, .planeForce) }
         guard await until({ model.step == .setup }) else { return false }
         if screen == "scan-setup" { return true }
 
