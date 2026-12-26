@@ -17,7 +17,17 @@
       "category": "utilities",
       "minOSVersion": "27.0",
       "screenshotURLs": [],
-      "versions": [],
+      "versions": [
+        {
+          "version": "0.0.1",
+          "date": "2026-12-26T14:00:59Z",
+          "downloadURL": "https://github.com/maggo1404/easyscanner/releases/download/ios-v0.0.1/EasyScanner.ipa",
+          "size": 4757135,
+          "minOSVersion": "27.0",
+          "localizedDescription": "**Beta: the first test version of Easy Scanner for iPhone.** It passes its tests in the simulator, but it has not been verified on a real iPhone yet. Expect faults, and do not rely on its measurements.\n\nWhat to try:\n\n- the guided calibration (board, focus, camera, laser plane) and a scan with photos\n- the library with its 3D view, and sharing a scan as PLY or ZIP\n- Hosted Mode, where a PC controls the camera, with a choice of the network interface\n- the live stream to a PC and the engine running there\n\nYou need an iPhone with iOS 27 or newer, a line laser and the printed ChArUco board. The IPA is unsigned: SideInstaller, SideStore or AltStore signs it with your own Apple Account.\n\nPlease report what goes wrong as an [issue](https://github.com/maggo1404/easyscanner/issues), with your iPhone model, the iOS version and a screenshot.\n\nIos-v0.0.1 for Build a iOS file\r\n\r\n## What's Changed\r\n* iOS app, prepared as bet/pull/1\r\n\r\n## New Contributors\r\n* @maggo1404 made their first contribution in https://github.com/maggo1404/easyscanner/pull/1\r\n\r\n**Full Changelog**: https://github.com/maggo1404/easyscanner/commits/v0.0.1",
+          "sha256": "6598148fb19442983d44e276d876a609eb0f545f6158dbc367658d3c0043f37f"
+        }
+      ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {
@@ -25,7 +35,12 @@
           "NSMotionUsageDescription": "The gyroscope and accelerometer check the camera's pose against the board while you scan.",
           "NSLocalNetworkUsageDescription": "Easy Scanner talks to your PC on the local network for Hosted Mode and for running its engine there."
         }
-      }
+      },
+      "version": "0.0.1",
+      "versionDate": "2026-12-26T14:00:59Z",
+      "versionDescription": "**Beta: the first test version of Easy Scanner for iPhone.** It passes its tests in the simulator, but it has not been verified on a real iPhone yet. Expect faults, and do not rely on its measurements.\n\nWhat to try:\n\n- the guided calibration (board, focus, camera, laser plane) and a scan with photos\n- the library with its 3D view, and sharing a scan as PLY or ZIP\n- Hosted Mode, where a PC controls the camera, with a choice of the network interface\n- the live stream to a PC and the engine running there\n\nYou need an iPhone with iOS 27 or newer, a line laser and the printed ChArUco board. The IPA is unsigned: SideInstaller, SideStore or AltStore signs it with your own Apple Account.\n\nPlease report what goes wrong as an [issue](https://github.com/maggo1404/easyscanner/issues), with your iPhone model, the iOS version and a screenshot.\n\nIos-v0.0.1 for Build a iOS file\r\n\r\n## What's Changed\r\n* iOS app, prepared as bet/pull/1\r\n\r\n## New Contributors\r\n* @maggo1404 made their first contribution in https://github.com/maggo1404/easyscanner/pull/1\r\n\r\n**Full Changelog**: https://github.com/maggo1404/easyscanner/commits/v0.0.1",
+      "downloadURL": "https://github.com/maggo1404/easyscanner/releases/download/ios-v0.0.1/EasyScanner.ipa",
+      "size": 4757135
     }
   ],
   "news": []
