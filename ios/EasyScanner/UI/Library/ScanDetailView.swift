@@ -8,6 +8,7 @@ struct ScanDetailView: View {
     private let item: ScanLibrary.Item
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.verticalSizeClass) private var height
     @State private var pane: Pane
     @State private var cloud: PlyCloud?
     @State private var heights = HeightRamp.ZRange(lo: 0, hi: 0)
@@ -141,7 +142,8 @@ struct ScanDetailView: View {
                 ScrollView { controlList(cloud) }
             }
         }
-        .frame(maxWidth: 420, maxHeight: typeSize.isAccessibilitySize ? 280 : 220, alignment: .bottomLeading)
+        // a phone on its side: beside the cloud, not over it
+        .frame(maxWidth: height == .compact && !typeSize.isAccessibilitySize ? 260 : 420, maxHeight: typeSize.isAccessibilitySize ? 280 : 220, alignment: .bottomLeading)
         .padding(.leading, Theme.Spacing.l)
         .padding(.trailing, Theme.minTarget + Theme.Spacing.xl)
         .padding(.bottom, Theme.Spacing.m)
@@ -167,7 +169,7 @@ struct ScanDetailView: View {
             if !typeSize.isAccessibilitySize {
                 Text("Drag to orbit · pinch to zoom · double tap to frame")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary)
             }
         }
     }

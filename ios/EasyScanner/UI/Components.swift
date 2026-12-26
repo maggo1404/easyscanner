@@ -199,6 +199,8 @@ struct ProgressPanel: View {
     private let detail: String?
     private let value: Double?
     private let tone: Tone
+    /// Where the height is short the detail takes the percentage's place.
+    @Environment(\.lowActions) private var low
 
     init(title: String, detail: String? = nil, value: Double?, tone: Tone = .accent) {
         self.title = title
@@ -216,7 +218,12 @@ struct ProgressPanel: View {
                 }
                 Text(title).font(.headline)
                 Spacer(minLength: Theme.Spacing.s)
-                if let value {
+                if low, let detail {
+                    Text(detail)
+                        .font(.subheadline)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                } else if let value {
                     Text(clamped(value), format: .percent.precision(.fractionLength(0)))
                         .font(.subheadline)
                         .monospacedDigit()
@@ -230,7 +237,7 @@ struct ProgressPanel: View {
                 ProgressView()
                     .frame(maxWidth: .infinity)
             }
-            if let detail {
+            if let detail, !low {
                 Text(detail)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -594,8 +601,12 @@ struct CloudLevelLegend: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: Theme.Spacing.m) { entries }
-            VStack(alignment: .leading, spacing: Theme.Spacing.xs) { entries }
+            HStack(spacing: Theme.Spacing.m) { entries(0..<4) }
+            Grid(alignment: .leading, horizontalSpacing: Theme.Spacing.m, verticalSpacing: Theme.Spacing.xs) {
+                GridRow { entries(0..<2) }
+                GridRow { entries(2..<4) }
+            }
+            VStack(alignment: .leading, spacing: Theme.Spacing.xs) { entries(0..<4) }
         }
         .font(.footnote)
         .padding(.horizontal, Theme.Spacing.m)
@@ -605,8 +616,8 @@ struct CloudLevelLegend: View {
         .accessibilityLabel(Text("Cloud"))
     }
 
-    private var entries: some View {
-        ForEach(0..<4, id: \.self) { i in
+    private func entries(_ range: Range<Int>) -> some View {
+        ForEach(range, id: \.self) { i in
             HStack(spacing: Theme.Spacing.xs) {
                 Image(systemName: Self.symbols[i]).foregroundStyle(Theme.level(i))
                 Text(text(i)).monospacedDigit().lineLimit(1)

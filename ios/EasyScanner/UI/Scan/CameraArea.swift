@@ -58,7 +58,7 @@ struct CameraArea: View {
         // the picture's ground is dark in both appearances: the overlay's colours go with it
         .environment(\.colorScheme, .dark)
         // larger than this the chips would hide the picture; the panel and the read-out carry the same facts
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
     /// The frame rate is an engineering number: with the read-out only.

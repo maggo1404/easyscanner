@@ -85,9 +85,8 @@ struct ControlColumn: View {
 
     /// The instruction stands directly under the title; the numbers wait to be asked for.
     @ViewBuilder private var stepContent: some View {
-        if !model.steps.isEmpty {
-            StepStrip(model.steps) { model.selectStep($0) }
-        }
+        // at accessibility sizes one of the two is all that shows without scrolling
+        if !typeSize.isAccessibilitySize { strip }
         header(kicker)
         if let status = model.statusText {
             Label(status, systemImage: "exclamationmark.triangle.fill")
@@ -97,11 +96,20 @@ struct ControlColumn: View {
         } else if !model.panel.hint.isEmpty, !saving {
             note(model.panel.hint)
         }
+        if !model.isExpert, model.step == .done, model.lastSaved != nil {
+            SecondaryActionButton(String(localized: "Show in Library"), symbol: "square.stack.3d.up") {
+                open(.library)
+            }
+        }
+        if typeSize.isAccessibilitySize { strip }
         if model.statusText == nil, !model.panel.more.isEmpty {
-            DisclosureGroup("More", isExpanded: $showMore) {
+            DisclosureGroup(isExpanded: $showMore) {
                 note(model.panel.more)
                     .frame(maxWidth: .infinity, alignment: .leading)
+            } label: {
+                disclosureLabel(String(localized: "More"))
             }
+            .padding(.vertical, -Theme.Spacing.s)
         }
         if typeSize.isAccessibilitySize {
             // at these sizes the pinned bar has no room for it
@@ -123,12 +131,26 @@ struct ControlColumn: View {
         } else {
             if LiveReadout.has(.messages, in: live) { LiveReadout(text: live, part: .messages) }
             if LiveReadout.has(.measurements, in: live) {
-                DisclosureGroup(detailsTitle, isExpanded: $showDetails) {
+                DisclosureGroup(isExpanded: $showDetails) {
                     LiveReadout(text: live, part: .measurements)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                } label: {
+                    disclosureLabel(detailsTitle)
                 }
+                .padding(.vertical, -Theme.Spacing.s)
             }
         }
+    }
+
+    @ViewBuilder private var strip: some View {
+        if !model.steps.isEmpty {
+            StepStrip(model.steps) { model.selectStep($0) }
+        }
+    }
+
+    /// Tall enough for a finger.
+    private func disclosureLabel(_ title: String) -> some View {
+        Text(title).frame(minHeight: Theme.minTarget)
     }
 
     private var detailsTitle: String {
@@ -138,14 +160,15 @@ struct ControlColumn: View {
     private func note(_ text: String) -> some View {
         Text(text)
             .font(.callout)
-            .foregroundStyle(.secondary)
+            // an instruction is read, not glanced at: the system's secondary grey is too light on white
+            .foregroundStyle(Theme.neutral)
             .fixedSize(horizontal: false, vertical: true)
     }
 
     /// Left out where it only says again what the title or the steps say.
     private var kicker: String {
         let text = model.panel.kicker
-        return text == title || (titleInBar && !model.steps.isEmpty) ? "" : text
+        return text == title || !model.steps.isEmpty ? "" : text
     }
 
     @ViewBuilder private func header(_ kicker: String) -> some View {
@@ -191,11 +214,6 @@ struct ControlColumn: View {
                     model.recalibrate()
                 }
                 .disabled(!model.recalibrateEnabled)
-            }
-        }
-        if !model.isExpert, model.step == .done, model.lastSaved != nil {
-            SecondaryActionButton(String(localized: "Show in Library"), symbol: "square.stack.3d.up") {
-                open(.library)
             }
         }
     }
@@ -253,6 +271,9 @@ struct ControlColumn: View {
                 }
             }
         }
+        .environment(\.lowActions, titleInBar)
+        // pinned: larger than this it would leave no room for the instruction
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .padding(.horizontal, Theme.Spacing.l)
         .padding(.vertical, Theme.Spacing.m)
         // a button as wide as an iPad's panel is no easier to hit
@@ -260,8 +281,10 @@ struct ControlColumn: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// In pairs, the main action last. One that destroys comes first: farthest from it.
     private var packed: [PanelAction] {
-        (model.showSetupForm ? [] : model.panel.secondary) + (model.panel.primary.map { [$0] } ?? [])
+        let others = model.showSetupForm ? [] : model.panel.secondary
+        return others.filter(\.destructive) + others.filter { !$0.destructive } + (model.panel.primary.map { [$0] } ?? [])
     }
 
     @ViewBuilder private var secondaryRow: some View {
@@ -365,7 +388,7 @@ private struct LiveReadout: View {
                 } else {
                     Text(line.value)
                         .font(.footnote.monospaced())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.neutral)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

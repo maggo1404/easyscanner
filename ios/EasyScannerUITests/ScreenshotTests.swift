@@ -16,14 +16,14 @@ final class ScreenshotTests: XCTestCase {
     private let looks = [Look(name: "light"), Look(name: "dark", dark: true), Look(name: "xxl", largeText: true)]
     /// Light only; its pictures' names end in "-de".
     private let germanLook = Look(name: "light", german: true)
-    private let germanScreens: Set<String> = ["scan-board", "scan-camera", "scan-setup", "scan-scanning", "settings", "hosted", "library"]
+    private let germanScreens: Set<String> = ["scan-board", "scan-camera", "scan-setup", "scan-scanning", "scan-done", "settings", "hosted", "library"]
 
-    @MainActor func testScanBoard() { shoot("scan-board") }
+    @MainActor func testScanBoard() { shoot("scan-board", portraitToo: true) }
     @MainActor func testScanFocus() { shoot("scan-focus") }
     @MainActor func testScanCamera() { shoot("scan-camera") }
     @MainActor func testScanLaser() { shoot("scan-laser") }
     @MainActor func testScanSetup() { shoot("scan-setup") }
-    @MainActor func testScanScanning() { shoot("scan-scanning") }
+    @MainActor func testScanScanning() { shoot("scan-scanning", portraitToo: true) }
     @MainActor func testScanDone() { shoot("scan-done") }
     @MainActor func testExpert() { shoot("expert") }
     @MainActor func testLibrary() { shoot("library", portraitToo: true) }

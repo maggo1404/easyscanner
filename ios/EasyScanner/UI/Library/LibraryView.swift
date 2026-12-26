@@ -177,6 +177,8 @@ private struct LibraryRow: View {
                     .font(.headline)
                 Text(verbatim: item.name)
                     .font(.footnote)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
                     .foregroundStyle(.secondary)
                 Text(verbatim: "\(ScanLibrary.metaText(item)) · \(ScanLibrary.sizeText(item))")
                     .font(.footnote)

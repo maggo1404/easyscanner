@@ -5567,6 +5567,17 @@
         }
       }
     },
+    "The scan is saved on this %@. Share it, or open it in the library." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Scan ist auf diesem %@ gesichert. Er lässt sich teilen oder in der Mediathek öffnen."
+          }
+        }
+      }
+    },
     "The scan session was closed and saved to %@." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6238,6 +6249,17 @@
         }
       }
     },
+    "calibrate the laser plane first" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuerst die Laserebene kalibrieren"
+          }
+        }
+      }
+    },
     "camera %@ has autofocus but no manual focus control" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6344,6 +6366,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kameraeinstellungen fehlgeschlagen: %@"
+          }
+        }
+      }
+    },
+    "can't fit yet — collect a few more varied tilts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nicht berechenbar – bitte mehr verschiedene Neigungen sammeln"
           }
         }
       }
@@ -7302,6 +7335,17 @@
         }
       }
     },
+    "start the laser-plane calibration first" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuerst die Kalibrierung der Laserebene starten"
+          }
+        }
+      }
+    },
     "steadying %lld/%lld" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7628,6 +7672,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "der Host hat abgelehnt: %@"
+          }
+        }
+      }
+    },
+    "the laser plane was fitted with another camera calibration — calibrate it again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Laserebene wurde mit einer anderen Kamerakalibrierung bestimmt – bitte neu kalibrieren"
           }
         }
       }

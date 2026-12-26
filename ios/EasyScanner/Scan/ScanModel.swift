@@ -324,7 +324,11 @@ enum CameraPermission { case unknown, granted, denied }
     /// The full HUD over the picture: nil follows the mode (shown in expert mode), a tap sets it.
     @ObservationIgnored private var hudShown: Bool?
     @ObservationIgnored private var exporting: URL?
-    @ObservationIgnored private var copyNote = ""
+    @ObservationIgnored private var copyNote = "" {
+        didSet { copyDetails = "" }
+    }
+    /// The saved files in full, on request.
+    @ObservationIgnored private var copyDetails = ""
     @ObservationIgnored private var pcGoneOffered = false
     @ObservationIgnored private var setupFilled = false
     @ObservationIgnored private var appeared = false
@@ -1464,7 +1468,7 @@ enum CameraPermission { case unknown, granted, denied }
         func n(_ slot: Int) -> Int { r?.int(slot) ?? 0 }
         func message(_ key: String) -> String {
             let text = messages.string(key)
-            return text.isEmpty ? "" : "\n" + text
+            return text.isEmpty ? "" : "\n" + DisplayText.reason(text)
         }
         switch step {
         case .board:
@@ -1540,6 +1544,7 @@ enum CameraPermission { case unknown, granted, denied }
         case .done:
             p.title = String(localized: "Saved")
             p.hint = copyNote
+            p.more = copyDetails
             p.primary = PanelAction(id: .newScan, title: String(localized: "New Scan"))
             if lastSaved?.ply != nil { p.secondary.append(PanelAction(id: .sharePly, title: String(localized: "Share PLY"))) }
             if lastSaved != nil { p.secondary.append(PanelAction(id: .shareZip, title: String(localized: "Share ZIP"))) }
@@ -1578,7 +1583,9 @@ enum CameraPermission { case unknown, granted, denied }
             + kv(String(localized: "Cloud"), cloud) + "\n"
             + kv(String(localized: "Photos"), photos) + held
         let message = messages.string("scan")
-        if !message.isEmpty { p.live += "\n" + message }
+        // what the buttons and the numbers above say already is not said again
+        let known = message == "scanning…" || (message.hasPrefix("paused — ") && !message.contains("NOT saved"))
+        if !message.isEmpty, !known { p.live += "\n" + DisplayText.reason(message) }
         let title = scanOn ? String(localized: "Pause") : open ? String(localized: "Resume") : String(localized: "Start")
         p.primary = PanelAction(id: .toggleScan, title: title)
         p.secondary = [
@@ -1851,7 +1858,8 @@ enum CameraPermission { case unknown, granted, denied }
                 switch result {
                 case .success(let saved):
                     self.lastSaved = LastSaved(name: dir.lastPathComponent, folder: saved.folder, ply: saved.scanPly)
-                    self.copyNote = self.savedText(saved)
+                    self.copyNote = String(localized: "The scan is saved on this \(DeviceName.current). Share it, or open it in the library.")
+                    self.copyDetails = self.savedText(saved)
                 case .failure(let error):
                     // the core leaves no session behind when nothing was captured
                     self.lastSaved = nil

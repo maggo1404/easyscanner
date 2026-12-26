@@ -23,6 +23,22 @@ struct SetupFormView: View {
             }
 
             Section {
+                Picker("Object", selection: $model.setup.size) {
+                    Text("Up to 80 mm High").tag(SetupForm.ObjectSize.small)
+                    Text("Up to 160 mm High").tag(SetupForm.ObjectSize.medium)
+                    Text("Board Size").tag(SetupForm.ObjectSize.boardSize)
+                    if model.setup.size == .custom {
+                        Text("Up to \(Int(model.setup.customHeightMm.rounded())) mm High").tag(SetupForm.ObjectSize.custom)
+                    }
+                }
+                Picker("Laser", selection: $model.setup.laser) {
+                    Text("Red").tag(SetupForm.Laser.red)
+                    Text("Green").tag(SetupForm.Laser.green)
+                    Text("Auto").tag(SetupForm.Laser.auto)
+                }
+            }
+
+            Section {
                 Toggle("Photos", isOn: $model.setup.photos)
                 if model.setup.photos {
                     Picker("Take one", selection: $model.setup.trigger) {
@@ -38,22 +54,6 @@ struct SetupFormView: View {
                 }
             } footer: {
                 Text("Photos are for a textured mesh.")
-            }
-
-            Section {
-                Picker("Object", selection: $model.setup.size) {
-                    Text("Up to 80 mm High").tag(SetupForm.ObjectSize.small)
-                    Text("Up to 160 mm High").tag(SetupForm.ObjectSize.medium)
-                    Text("Board Size").tag(SetupForm.ObjectSize.boardSize)
-                    if model.setup.size == .custom {
-                        Text("Up to \(Int(model.setup.customHeightMm.rounded())) mm High").tag(SetupForm.ObjectSize.custom)
-                    }
-                }
-                Picker("Laser", selection: $model.setup.laser) {
-                    Text("Red").tag(SetupForm.Laser.red)
-                    Text("Green").tag(SetupForm.Laser.green)
-                    Text("Auto").tag(SetupForm.Laser.auto)
-                }
             }
 
             Section {

@@ -241,6 +241,10 @@ enum DisplayText {
     private static func engine(_ text: String) -> String? {
         switch text {
         case "the engine is not running": return String(localized: "the engine is not running")
+        case "calibrate the laser plane first": return String(localized: "calibrate the laser plane first")
+        case "the laser plane was fitted with another camera calibration — calibrate it again": return String(localized: "the laser plane was fitted with another camera calibration — calibrate it again")
+        case "start the laser-plane calibration first": return String(localized: "start the laser-plane calibration first")
+        case "can't fit yet — collect a few more varied tilts": return String(localized: "can't fit yet — collect a few more varied tilts")
         case "the engine gave no reason": return String(localized: "the engine gave no reason")
         default: break
         }
