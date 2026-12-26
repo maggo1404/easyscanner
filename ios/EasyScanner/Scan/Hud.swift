@@ -58,7 +58,7 @@ enum Hud {
         case .noPose: return String(localized: "no board")
         case .fewCorners: return String(localized: "too few board corners")
         case .poseRms: return String(localized: "board pose fits badly")
-        case .ambiguous: return String(localized: "pose ambiguous, tilt the iPhone")
+        case .ambiguous: return String(localized: "pose ambiguous, tilt the \(DeviceName.current)")
         case .imuDisagree: return String(localized: "gyro disagrees with the board")
         case .settling: return String(localized: "measuring motion")
         case .moving: return String(localized: "moving too fast")

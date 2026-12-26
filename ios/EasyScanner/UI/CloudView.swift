@@ -237,7 +237,7 @@ final class CloudContainerView: UIView {
         addSubview(metal)
 
         resetButton.configuration?.image = UIImage(systemName: "arrow.counterclockwise")
-        resetButton.accessibilityLabel = String(localized: "Reset view")
+        resetButton.accessibilityLabel = String(localized: "Reset View")
         resetButton.translatesAutoresizingMaskIntoConstraints = false
         resetButton.isHidden = true
         resetButton.addAction(UIAction { [weak self] _ in self?.metal.resetView() }, for: .primaryActionTriggered)
@@ -439,13 +439,13 @@ final class CloudMetalView: MTKView, MTKViewDelegate, UIGestureRecognizerDelegat
         accessibilityLabel = String(localized: "3D point cloud")
         accessibilityHint = String(localized: "Use the actions to turn and zoom")
         accessibilityCustomActions = [
-            turnAction(String(localized: "Rotate left")) { $0.orbit(dx: -0.125, dy: 0) },
-            turnAction(String(localized: "Rotate right")) { $0.orbit(dx: 0.125, dy: 0) },
-            turnAction(String(localized: "Tilt up")) { $0.orbit(dx: 0, dy: 0.1) },
-            turnAction(String(localized: "Tilt down")) { $0.orbit(dx: 0, dy: -0.1) },
-            turnAction(String(localized: "Zoom in")) { $0.zoom(1.4) },
-            turnAction(String(localized: "Zoom out")) { $0.zoom(1 / 1.4) },
-            UIAccessibilityCustomAction(name: String(localized: "Reset view")) { [weak self] _ in
+            turnAction(String(localized: "Rotate Left")) { $0.orbit(dx: -0.125, dy: 0) },
+            turnAction(String(localized: "Rotate Right")) { $0.orbit(dx: 0.125, dy: 0) },
+            turnAction(String(localized: "Tilt Up")) { $0.orbit(dx: 0, dy: 0.1) },
+            turnAction(String(localized: "Tilt Down")) { $0.orbit(dx: 0, dy: -0.1) },
+            turnAction(String(localized: "Zoom In")) { $0.zoom(1.4) },
+            turnAction(String(localized: "Zoom Out")) { $0.zoom(1 / 1.4) },
+            UIAccessibilityCustomAction(name: String(localized: "Reset View")) { [weak self] _ in
                 self?.resetView()
                 return true
             },

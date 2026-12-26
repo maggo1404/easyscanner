@@ -6,13 +6,9 @@ import UIKit
 /// request, the full read-out.
 struct CameraArea: View {
     let model: ScanModel
-    let open: (AppDestination) -> Void
 
-    @Environment(\.openURL) private var openURL
-
-    init(model: ScanModel, open: @escaping (AppDestination) -> Void) {
+    init(model: ScanModel) {
         self.model = model
-        self.open = open
     }
 
     var body: some View {
@@ -25,6 +21,8 @@ struct CameraArea: View {
                     OverlayView(result: { model.latest }, drawn: { model.drawn($0) })
                 }
             }
+            // clipped to its own bounds, which reach the screen's edges: black goes all the way
+            .clipped()
             .ignoresSafeArea()
             // a tap on the picture shows the read-out; the More menu does the same
             Color.clear
@@ -39,7 +37,6 @@ struct CameraArea: View {
                 readouts
             }
         }
-        .clipped()
     }
 
     private var blocked: Bool { model.cameraPermission == .denied || model.hostedActive }
@@ -58,6 +55,8 @@ struct CameraArea: View {
         }
         .padding(Theme.Spacing.m)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        // the picture's ground is dark in both appearances: the overlay's colours go with it
+        .environment(\.colorScheme, .dark)
         // larger than this the chips would hide the picture; the panel and the read-out carry the same facts
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
@@ -122,29 +121,18 @@ struct CameraArea: View {
 
     // MARK: No camera
 
+    /// The way out is the panel's button: the picture's place only says what is wrong.
     private var denied: some View {
-        notice(
-            String(localized: "Camera access is off"), symbol: "camera.fill",
-            message: String(localized: "Easy Scanner measures with the camera. Allow camera access in Settings."),
-            action: String(localized: "Open Settings")
-        ) {
-            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-        }
+        notice(String(localized: "Camera Access Is Off"), symbol: "camera.fill")
     }
 
     private var hosted: some View {
-        notice(
-            String(localized: "A PC is using the camera"), symbol: "desktopcomputer",
-            message: String(localized: "Hosted mode is on. Stop it to scan on this iPhone."),
-            action: String(localized: "Open hosted mode")
-        ) {
-            open(.hosted)
-        }
+        notice(String(localized: "A PC Is Using the Camera"), symbol: "desktopcomputer")
     }
 
-    private func notice(_ title: String, symbol: String, message: String, action: String, perform: @escaping () -> Void) -> some View {
+    private func notice(_ title: String, symbol: String) -> some View {
         ScrollView {
-            EmptyState(title, symbol: symbol, message: message, actionTitle: action, action: perform)
+            EmptyState(title, symbol: symbol)
                 .padding(Theme.Spacing.l)
         }
         .defaultScrollAnchor(.center)

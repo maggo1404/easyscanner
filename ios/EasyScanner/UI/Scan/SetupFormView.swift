@@ -3,6 +3,8 @@ import SwiftUI
 /// Asked before every scan: photos, object size, laser colour.
 struct SetupFormView: View {
     @Bindable var model: ScanModel
+    /// The navigation bar has the title already.
+    let titleInBar: Bool
 
     var body: some View {
         Form {
@@ -11,9 +13,11 @@ struct SetupFormView: View {
                     Text(model.panel.kicker)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                    Text(model.panel.title)
-                        .font(.title2.bold())
-                        .accessibilityAddTraits(.isHeader)
+                    if !titleInBar {
+                        Text(model.panel.title)
+                            .font(.title2.bold())
+                            .accessibilityAddTraits(.isHeader)
+                    }
                 }
             }
             .listRowBackground(Color.clear)
@@ -22,8 +26,8 @@ struct SetupFormView: View {
                 Toggle("Photos", isOn: $model.setup.photos)
                 if model.setup.photos {
                     Picker("Take one", selection: $model.setup.trigger) {
-                        Text("By time").tag(SetupForm.Trigger.interval)
-                        Text("On move").tag(SetupForm.Trigger.motion)
+                        Text("By Time").tag(SetupForm.Trigger.interval)
+                        Text("On Move").tag(SetupForm.Trigger.motion)
                         Text("Either").tag(SetupForm.Trigger.both)
                     }
                     Picker("How often", selection: $model.setup.rate) {
@@ -38,11 +42,11 @@ struct SetupFormView: View {
 
             Section {
                 Picker("Object", selection: $model.setup.size) {
-                    Text("Up to 80 mm high").tag(SetupForm.ObjectSize.small)
-                    Text("Up to 160 mm high").tag(SetupForm.ObjectSize.medium)
-                    Text("Board size").tag(SetupForm.ObjectSize.boardSize)
+                    Text("Up to 80 mm High").tag(SetupForm.ObjectSize.small)
+                    Text("Up to 160 mm High").tag(SetupForm.ObjectSize.medium)
+                    Text("Board Size").tag(SetupForm.ObjectSize.boardSize)
                     if model.setup.size == .custom {
-                        Text("Up to \(Int(model.setup.customHeightMm.rounded())) mm high").tag(SetupForm.ObjectSize.custom)
+                        Text("Up to \(Int(model.setup.customHeightMm.rounded())) mm High").tag(SetupForm.ObjectSize.custom)
                     }
                 }
                 Picker("Laser", selection: $model.setup.laser) {

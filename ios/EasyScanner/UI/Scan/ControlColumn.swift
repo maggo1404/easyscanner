@@ -1,23 +1,40 @@
 import SwiftUI
+import UIKit
 
 /// The controls of the step or mode on screen: what to do, how it goes, and
 /// the one main action pinned at the bottom.
 struct ControlColumn: View {
     @Bindable var model: ScanModel
     let open: (AppDestination) -> Void
+    /// The step's title is in the navigation bar, not above the instruction.
+    private let titleInBar: Bool
 
+    /// The panel's measurements and the rest of the instruction, both on request.
+    @State private var showDetails = false
+    @State private var showMore = false
+    @State private var askingStop = false
     /// A destructive expert action waiting for its confirmation.
     @State private var confirming: PanelAction?
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.openURL) private var openURL
 
-    init(model: ScanModel, open: @escaping (AppDestination) -> Void) {
+    init(model: ScanModel, open: @escaping (AppDestination) -> Void, titleInBar: Bool) {
         self.model = model
         self.open = open
+        self.titleInBar = titleInBar
     }
 
     var body: some View {
         content
-            .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
+            .navigationTitle(titleInBar ? title : "")
+            .safeAreaBar(edge: .bottom) { actionBar }
+            .onChange(of: model.step) { _, _ in
+                showMore = false
+                announce([model.panel.title, model.panel.hint])
+            }
+            .onChange(of: wrongBoard) { _, wrong in
+                if wrong { announce([String(localized: "Wrong board")]) }
+            }
             .confirmationDialog(
                 confirming?.title ?? "", isPresented: confirmationShown, titleVisibility: .visible, presenting: confirming
             ) { action in
@@ -28,13 +45,31 @@ struct ControlColumn: View {
             }
     }
 
+    private var denied: Bool { model.cameraPermission == .denied }
+
+    private var title: String {
+        if denied { return String(localized: "Camera Access Is Off") }
+        if model.hostedActive { return String(localized: "Hosted Mode") }
+        return model.panel.title
+    }
+
+    private var wrongBoard: Bool {
+        model.chips.contains { $0.kind == .board && $0.tone == .danger }
+    }
+
+    private func announce(_ parts: [String]) {
+        AccessibilityNotification.Announcement(parts.filter { !$0.isEmpty }.joined(separator: ". ")).post()
+    }
+
     @ViewBuilder private var content: some View {
-        if model.showSetupForm, !model.hostedActive {
-            SetupFormView(model: model)
+        if model.showSetupForm, !model.hostedActive, !denied {
+            SetupFormView(model: model, titleInBar: titleInBar)
         } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                    if model.hostedActive {
+                    if denied {
+                        deniedText
+                    } else if model.hostedActive {
                         hostedText
                     } else {
                         stepContent
@@ -48,61 +83,101 @@ struct ControlColumn: View {
 
     // MARK: Content
 
+    /// The instruction stands directly under the title; the numbers wait to be asked for.
     @ViewBuilder private var stepContent: some View {
         if !model.steps.isEmpty {
             StepStrip(model.steps) { model.selectStep($0) }
         }
-        header(model.panel.kicker, model.panel.title)
+        header(model.panel.kicker)
         if let status = model.statusText {
             Label(status, systemImage: "exclamationmark.triangle.fill")
                 .symbolRenderingMode(.multicolor)
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
+        } else if !model.panel.hint.isEmpty, !saving {
+            note(model.panel.hint)
         }
-        if saving {
-            ProgressPanel(title: String(localized: "Saving the scan"), value: nil)
+        if model.statusText == nil, !model.panel.more.isEmpty {
+            DisclosureGroup("More", isExpanded: $showMore) {
+                note(model.panel.more)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
-        if let progress = model.panel.progress {
-            ProgressPanel(title: progressTitle, detail: progressDetail(progress), value: progress.fraction)
+        if typeSize.isAccessibilitySize {
+            // at these sizes the pinned bar has no room for it
+            progressPanels
         }
-        if !model.panel.live.isEmpty {
-            LiveReadout(text: model.panel.live)
-        }
-        if model.statusText == nil, !model.panel.hint.isEmpty, !saving {
-            Text(model.panel.hint)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
+        readout
         extras
         if typeSize.isAccessibilitySize {
             secondaryRow
         }
     }
 
-    private func header(_ kicker: String, _ title: String) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-            if !kicker.isEmpty {
-                Text(kicker)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+    /// The expert tools are their numbers; a guided step keeps the engine's
+    /// messages in sight and its measurements behind "Show Details".
+    @ViewBuilder private var readout: some View {
+        let live = model.panel.live
+        if model.isExpert {
+            if !live.isEmpty { LiveReadout(text: live, part: .all) }
+        } else {
+            if LiveReadout.has(.messages, in: live) { LiveReadout(text: live, part: .messages) }
+            if LiveReadout.has(.measurements, in: live) {
+                DisclosureGroup(detailsTitle, isExpanded: $showDetails) {
+                    LiveReadout(text: live, part: .measurements)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
-            Text(title)
-                .font(.title2.bold())
-                .accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    private var detailsTitle: String {
+        showDetails ? String(localized: "Hide Details") : String(localized: "Show Details")
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder private func header(_ kicker: String) -> some View {
+        if !kicker.isEmpty || !titleInBar {
+            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                if !kicker.isEmpty {
+                    Text(kicker)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                if !titleInBar {
+                    Text(title)
+                        .font(.title2.bold())
+                        .accessibilityAddTraits(.isHeader)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var progressPanels: some View {
+        if saving {
+            ProgressPanel(title: String(localized: "Saving the scan"), value: nil)
+        }
+        if let progress = model.panel.progress {
+            ProgressPanel(title: progressTitle, detail: progressDetail(progress), value: progress.fraction)
         }
     }
 
     /// What the model's panel has no button for.
     @ViewBuilder private var extras: some View {
         if !model.isExpert, model.step == .focus {
-            SecondaryActionButton(String(localized: "Autofocus again"), symbol: "camera.metering.center.weighted") {
+            SecondaryActionButton(String(localized: "Autofocus Again"), symbol: "camera.metering.center.weighted") {
                 model.autofocus()
             }
         }
         if model.showScanBar {
             ActionRow {
-                SecondaryActionButton(String(localized: "Scan setup"), symbol: "slider.horizontal.3") {
+                SecondaryActionButton(String(localized: "Scan Setup"), symbol: "slider.horizontal.3") {
                     model.reopenSetup()
                 }
                 .disabled(!model.setupButtonEnabled)
@@ -113,7 +188,7 @@ struct ControlColumn: View {
             }
         }
         if !model.isExpert, model.step == .done, model.lastSaved != nil {
-            SecondaryActionButton(String(localized: "Show in library"), symbol: "square.stack.3d.up") {
+            SecondaryActionButton(String(localized: "Show in Library"), symbol: "square.stack.3d.up") {
                 open(.library)
             }
         }
@@ -134,23 +209,33 @@ struct ControlColumn: View {
     }
 
     @ViewBuilder private var hostedText: some View {
-        header("", String(localized: "Hosted mode"))
-        Text("A PC is controlling this iPhone. The scan stands still meanwhile.")
-            .font(.callout)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
+        header("")
+        note(String(localized: "A PC is controlling this \(DeviceName.current). The scan stands still meanwhile."))
+    }
+
+    @ViewBuilder private var deniedText: some View {
+        header("")
+        note(String(localized: "Easy Scanner measures with the camera. Allow camera access in Settings."))
     }
 
     // MARK: Actions
 
     private var actionBar: some View {
         VStack(spacing: Theme.Spacing.m) {
-            if model.hostedActive {
-                SecondaryActionButton(String(localized: "Stop hosted mode"), action: stopHosted)
-                PrimaryActionButton(String(localized: "Open hosted mode")) { open(.hosted) }
+            if denied {
+                PrimaryActionButton(String(localized: "Open Settings")) {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+            } else if model.hostedActive {
+                SecondaryActionButton(String(localized: "Stop Hosted Mode")) {
+                    if HostedService.shared.stopEndsSomething { askingStop = true } else { stopHosted() }
+                }
+                .confirmsHostedStop($askingStop) { stopHosted() }
+                PrimaryActionButton(String(localized: "Open Hosted Mode")) { open(.hosted) }
             } else {
-                if !typeSize.isAccessibilitySize, !model.showSetupForm {
-                    secondaryRow
+                if !typeSize.isAccessibilitySize {
+                    progressPanels
+                    if !model.showSetupForm { secondaryRow }
                 }
                 if let primary = model.panel.primary {
                     primaryButton(primary)
@@ -159,8 +244,9 @@ struct ControlColumn: View {
         }
         .padding(.horizontal, Theme.Spacing.l)
         .padding(.vertical, Theme.Spacing.m)
+        // a button as wide as an iPad's panel is no easier to hit
+        .frame(maxWidth: 500)
         .frame(maxWidth: .infinity)
-        .background(.bar)
     }
 
     @ViewBuilder private var secondaryRow: some View {
@@ -229,7 +315,7 @@ private struct LongPress: ViewModifier {
     func body(content: Content) -> some View {
         if action.longPress != nil {
             content.contextMenu {
-                Button("Take a photo now", systemImage: "camera") { model.performLongPress(action) }
+                Button("Take a Photo Now", systemImage: "camera") { model.performLongPress(action) }
             }
         } else {
             content
@@ -240,7 +326,15 @@ private struct LongPress: ViewModifier {
 /// The model's live read-out: its "LABEL      value" lines as rows that reflow
 /// with large text, the engine's messages as they are.
 private struct LiveReadout: View {
+    /// Which lines: the labelled values, the engine's own words, or both.
+    enum Part { case all, measurements, messages }
+
     let text: String
+    let part: Part
+
+    static func has(_ part: Part, in text: String) -> Bool {
+        !LiveReadout(text: text, part: part).lines.isEmpty
+    }
 
     private struct Line: Identifiable {
         let id: Int
@@ -265,8 +359,13 @@ private struct LiveReadout: View {
     }
 
     private var lines: [Line] {
-        text.split(separator: "\n").enumerated().map { index, part in
-            Self.line(index, String(part))
+        let all = text.split(separator: "\n").enumerated().map { index, piece in
+            Self.line(index, String(piece))
+        }
+        switch part {
+        case .all: return all
+        case .measurements: return all.filter { $0.label != nil }
+        case .messages: return all.filter { $0.label == nil }
         }
     }
 

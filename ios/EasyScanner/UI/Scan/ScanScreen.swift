@@ -37,10 +37,11 @@ struct ScanScreen: View {
             // one layout type for both, so that the camera views survive a rotation
             let layout = landscape ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
             layout {
-                CameraArea(model: model, open: open)
+                CameraArea(model: model)
                     .frame(height: landscape ? nil : cameraHeight(size))
                 NavigationStack {
-                    ControlColumn(model: model, open: open)
+                    // in landscape the bar carries the step's title, so that the panel gains its height
+                    ControlColumn(model: model, open: open, titleInBar: landscape && !typeSize.isAccessibilitySize)
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar { toolbarItems }
                 }
@@ -48,9 +49,9 @@ struct ScanScreen: View {
             }
         }
         .toast($toast)
-        .onChange(of: model.toast, initial: true) { _, text in
-            guard let text else { return }
-            toast = ToastMessage(text)
+        .onChange(of: model.toast, initial: true) { _, message in
+            guard let message else { return }
+            toast = message
             model.toast = nil
         }
         .alert(model.alert?.title ?? "", isPresented: alertShown, presenting: model.alert) { asked in
@@ -74,7 +75,9 @@ struct ScanScreen: View {
     /// The picture at its own shape, but never so tall that the controls get no room.
     private func cameraHeight(_ size: CGSize) -> CGFloat {
         let roomy = !typeSize.isAccessibilitySize && !model.showSetupForm
-        let most = size.height * (roomy ? 0.52 : 0.3)
+        // a short screen leaves the panel more of it
+        let share: CGFloat = size.height < 700 ? 0.45 : 0.52
+        let most = size.height * (roomy ? share : 0.3)
         return min(size.width * 4 / 3, most)
     }
 
@@ -99,7 +102,7 @@ struct ScanScreen: View {
     // MARK: Toolbar
 
     private var detailsTitle: String {
-        model.showHud ? String(localized: "Hide details") : String(localized: "Show details")
+        model.showHud ? String(localized: "Hide Read-Out") : String(localized: "Show Read-Out")
     }
 
     @ToolbarContentBuilder private var toolbarItems: some ToolbarContent {
@@ -116,13 +119,13 @@ struct ScanScreen: View {
                 }
                 Menu("Focus", systemImage: "scope") {
                     Button("Autofocus", systemImage: "camera.metering.center.weighted") { model.autofocus() }
-                    Button("Lock focus here", systemImage: "lock") { model.lockFocusHere() }
-                    Button("Lock a step nearer", systemImage: "plus.magnifyingglass") { model.adjustFocus(by: 0.1) }
-                    Button("Lock a step farther", systemImage: "minus.magnifyingglass") { model.adjustFocus(by: -0.1) }
-                    Button("Release focus", systemImage: "lock.open") { model.releaseFocus() }
+                    Button("Lock Focus Here", systemImage: "lock") { model.lockFocusHere() }
+                    Button("Lock a Step Nearer", systemImage: "plus.magnifyingglass") { model.adjustFocus(by: 0.1) }
+                    Button("Lock a Step Farther", systemImage: "minus.magnifyingglass") { model.adjustFocus(by: -0.1) }
+                    Button("Release Focus", systemImage: "lock.open") { model.releaseFocus() }
                 }
                 .disabled(model.hostedActive || model.scanOn)
-                Button("Hosted mode", systemImage: "desktopcomputer") { open(.hosted) }
+                Button("Hosted Mode", systemImage: "desktopcomputer") { open(.hosted) }
             } label: {
                 Label("More", systemImage: "ellipsis")
             }

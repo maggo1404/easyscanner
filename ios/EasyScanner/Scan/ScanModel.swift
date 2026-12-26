@@ -28,6 +28,8 @@ struct PanelState: Equatable {
     var kicker = ""
     var title = ""
     var hint = ""
+    /// What the hint leaves out, shown on request.
+    var more = ""
     var live = ""
     var progress: PanelProgress? = nil
     var primary: PanelAction? = nil
@@ -113,9 +115,9 @@ enum ScanAlert: Identifiable, Equatable {
     var title: String {
         switch self {
         case .recalibrate: String(localized: "Recalibrate?")
-        case .discard: String(localized: "Discard this scan?")
-        case .pcGone: String(localized: "The PC's engine is gone")
-        case .pending: String(localized: "Unsaved scans")
+        case .discard: String(localized: "Discard This Scan?")
+        case .pcGone: String(localized: "The PC's Engine Is Gone")
+        case .pending: String(localized: "Unsaved Scans")
         }
     }
 
@@ -126,10 +128,10 @@ enum ScanAlert: Identifiable, Equatable {
                 ? String(localized: "The four calibration steps start again from the board. The open scan ends; its files are kept in the Files app.")
                 : String(localized: "The four calibration steps start again from the board.")
         case .discard:
-            return String(localized: "Its points and photos are deleted from the iPhone.")
+            return String(localized: "Its points and photos are deleted from the \(DeviceName.current).")
         case .pcGone(let why):
             let over = String(localized: "The stream to the PC is over: \(why)")
-            let ask = String(localized: "Run the engine on this iPhone instead? It can be moved back in Settings → Advanced → Engine.")
+            let ask = String(localized: "Run the engine on this \(DeviceName.current) instead? It can be moved back in Settings → Advanced → Engine.")
             return over + "\n\n" + ask
         case .pending(let count, let latest, let photos):
             return String(localized: "\(count) scan(s) were never finished (latest \(latest), \(photos) photos). Save them now?")
@@ -144,10 +146,10 @@ enum ScanAlert: Identifiable, Equatable {
         case .discard:
             return [Button(id: .discard, title: String(localized: "Discard"), role: .destructive), cancel]
         case .pcGone:
-            return [Button(id: .usePhone, title: String(localized: "Use this iPhone")),
-                    Button(id: .pcAgain, title: String(localized: "Try the PC again")), cancel]
+            return [Button(id: .usePhone, title: String(localized: "Use This \(DeviceName.current)")),
+                    Button(id: .pcAgain, title: String(localized: "Try the PC Again")), cancel]
         case .pending:
-            return [Button(id: .saveNow, title: String(localized: "Save now")),
+            return [Button(id: .saveNow, title: String(localized: "Save Now")),
                     Button(id: .cancel, title: String(localized: "Later"), role: .cancel)]
         }
     }
@@ -273,8 +275,8 @@ enum CameraPermission { case unknown, granted, denied }
     var showBoardPicker = false
     private(set) var currentBoard = AppSettings.boardPresets[2].board
     var alert: ScanAlert?
-    /// Set to show; the screen sets it back to nil.
-    var toast: String?
+    /// Set to show; the screen sets it back to nil. A `.danger` one stays until tapped.
+    var toast: ToastMessage?
     var share: ShareRequest?
     private(set) var lastSaved: LastSaved?
     private(set) var cameraPermission = CameraPermission.unknown
@@ -450,7 +452,7 @@ enum CameraPermission { case unknown, granted, denied }
     func yieldCamera() {
         releaseCamera()
         update(\.hostedActive, true)
-        status(String(localized: "A PC is controlling this iPhone (hosted mode). Stop that first."))
+        status(String(localized: "A PC is controlling this \(DeviceName.current) (hosted mode). Stop that first."))
     }
 
     /// A new screen: the engine and everything this launch did go.
@@ -657,9 +659,9 @@ enum CameraPermission { case unknown, granted, denied }
         guard appeared, !cameraStarted else { return }
         update(\.hostedActive, hostedRunning)
         if hostedActive {
-            let text = String(localized: "A PC is controlling this iPhone (hosted mode). Stop that first.")
+            let text = String(localized: "A PC is controlling this \(DeviceName.current) (hosted mode). Stop that first.")
             status(text)
-            toast = text
+            say(text, .warning)
             return
         }
         guard cameraAllowed() else { return }
@@ -724,7 +726,7 @@ enum CameraPermission { case unknown, granted, denied }
             return
         }
         guard let size = remoteKey?.size ?? inf.analysisSizes.first else {
-            r.engine.cannotOpen(String(localized: "no encoder on this iPhone films the camera at \(String(st.targetFps)) fps for the PC"))
+            r.engine.cannotOpen(String(localized: "no encoder on this \(DeviceName.current) films the camera at \(String(st.targetFps)) fps for the PC"))
             return
         }
         analysisSize = size
@@ -759,7 +761,7 @@ enum CameraPermission { case unknown, granted, denied }
             }
         }
         if events.contains(.imuCalibSaved) {
-            DispatchQueue.main.async { [weak self] in self?.toast = String(localized: "Gyroscope calibrated against the camera") }
+            DispatchQueue.main.async { [weak self] in self?.say(String(localized: "Gyroscope calibrated against the camera"), .success) }
         }
         let waiting = hudPending.with { pending -> Bool in
             defer { pending = true }
@@ -812,9 +814,9 @@ enum CameraPermission { case unknown, granted, denied }
         if fps >= wanted { return }
         rateLimited = true
         camera.limitRate(fps)
-        let text = String(localized: "The iPhone is getting hot: the camera takes \(String(fps)) frames a second until it has cooled down.")
+        let text = String(localized: "The \(DeviceName.current) is getting hot: the camera takes \(String(fps)) frames a second until it has cooled down.")
         status(text)
-        toast = text
+        say(text, .warning)
     }
 
     func photoDue() {
@@ -833,7 +835,7 @@ enum CameraPermission { case unknown, granted, denied }
 
     func engineError(_ text: String) {
         status(text)
-        toast = text
+        say(text, .danger)
     }
 
     // MARK: Stills
@@ -867,7 +869,7 @@ enum CameraPermission { case unknown, granted, denied }
             r.engine.stillFailed(tag: tag, why)
             if fatal, photoDir != nil {
                 status(why)
-                toast = why
+                say(why, .warning)
                 photosOff(why)
             }
             return
@@ -876,7 +878,7 @@ enum CameraPermission { case unknown, granted, denied }
         status(why)
         if fatal {
             captureRef.value?.stillsGone(why)
-            toast = why
+            say(why, .warning)
             photosOff(why)
         } else {
             engine?.command(.photoFailed, why) { [weak self] _ in self?.renderPanel() }
@@ -1015,7 +1017,7 @@ enum CameraPermission { case unknown, granted, denied }
         launch.setupDone = false
         let text = String(localized: "The PC's program started again: its engine is new. The scan session on it is over, and the camera check and the laser plane are done again.")
         status(text)
-        toast = text
+        say(text, .warning)
         renderPanel()
     }
 
@@ -1171,6 +1173,10 @@ enum CameraPermission { case unknown, granted, denied }
         update(\.statusText, text)
     }
 
+    private func say(_ text: String, _ tone: Tone = .neutral) {
+        toast = ToastMessage(text, tone: tone)
+    }
+
     private func update<T: Equatable>(_ path: ReferenceWritableKeyPath<ScanModel, T>, _ value: T) {
         if self[keyPath: path] != value { self[keyPath: path] = value }
     }
@@ -1220,32 +1226,32 @@ enum CameraPermission { case unknown, granted, denied }
         switch mode {
         case .view:
             p.title = String(localized: "Viewfinder")
-            p.hint = String(localized: "Point the iPhone at the ChArUco board: the overlay shows the pose and its error.")
-            p.primary = PanelAction(id: .toggleLaser, title: settings.laserEnabled ? String(localized: "Laser: on") : String(localized: "Laser: off"))
+            p.hint = String(localized: "Point the \(DeviceName.current) at the ChArUco board: the overlay shows the pose and its error.")
+            p.primary = PanelAction(id: .toggleLaser, title: settings.laserEnabled ? String(localized: "Laser: On") : String(localized: "Laser: Off"))
         case .camera:
-            p.title = String(localized: "Camera calibration")
+            p.title = String(localized: "Camera Calibration")
             p.hint = String(localized: "Start, then move and tilt the board slowly through the frame until it says SAVED.")
             p.progress = progress(H.calibCount, H.calibTarget)
             p.primary = PanelAction(id: .calibToggle, title: calibActive ? pause : start)
             p.secondary = [
                 PanelAction(id: .calibCapture, title: String(localized: "Capture")),
                 PanelAction(id: .calibReset, title: String(localized: "Reset")),
-                PanelAction(id: .forgetIntrinsics, title: String(localized: "Forget K"), destructive: true),
+                PanelAction(id: .forgetIntrinsics, title: String(localized: "Delete Calibration"), destructive: true),
             ]
         case .laser:
-            p.title = String(localized: "Laser plane")
+            p.title = String(localized: "Laser Plane")
             p.hint = String(localized: "Start, then sweep the stripe across the board at varied tilts.")
             p.progress = progress(H.planeLines, H.planeTarget)
             p.primary = PanelAction(id: .planeToggle, title: planeActive ? pause : start)
             p.secondary = [
-                PanelAction(id: .planeForce, title: String(localized: "Force fit")),
-                PanelAction(id: .forgetPlane, title: String(localized: "Drop plane"), destructive: true),
+                PanelAction(id: .planeForce, title: String(localized: "Fit Now")),
+                PanelAction(id: .forgetPlane, title: String(localized: "Delete Laser Plane"), destructive: true),
             ]
         case .scan:
             p.title = String(localized: "Scan")
             p.hint = String(localized: "Start, sweep the laser over the object. Export writes a Z-up PLY over the board (mm) into the app's scans folder and offers to share it. Photos takes posed full-resolution keyframes into the scan session (long press: one now); stopping it adds laser.ply.")
             p.primary = PanelAction(id: .scanToggleExpert, title: scanOn ? String(localized: "Stop") : start)
-            var photos = PanelAction(id: .photosToggle, title: photoDir != nil ? String(localized: "Photos on") : String(localized: "Photos off"))
+            var photos = PanelAction(id: .photosToggle, title: photoDir != nil ? String(localized: "Photos On") : String(localized: "Photos Off"))
             photos.longPress = photoDir != nil ? .photoSnap : nil
             p.secondary = [
                 PanelAction(id: .exportPly, title: String(localized: "Export")),
@@ -1269,11 +1275,13 @@ enum CameraPermission { case unknown, granted, denied }
             guard let self else { return }
             self.renderPanel()
             // the PC's engine wrote it on the PC: there is nothing here to share
-            if message.hasPrefix("exported"), self.remote == nil {
-                self.toast = String(localized: "Saved to scans/\(name) in the Files app")
+            if !message.hasPrefix("exported") {
+                self.say(message, .danger)
+            } else if self.remote == nil {
+                self.say(String(localized: "Saved to scans/\(name) in the Files app"), .success)
                 self.share = ShareRequest(urls: [file])
             } else {
-                self.toast = message
+                self.say(message, .success)
             }
         }
     }
@@ -1383,7 +1391,7 @@ enum CameraPermission { case unknown, granted, denied }
     func reopenSetup() {
         if scanOn { return }
         if photoDir != nil {
-            toast = String(localized: "Finish or discard the scan first.")
+            say(String(localized: "Finish or discard the scan first."), .warning)
             return
         }
         launch.setupDone = false
@@ -1471,33 +1479,38 @@ enum CameraPermission { case unknown, granted, denied }
                 live = String(localized: "not in view")
             }
             p.title = String(localized: "Board")
-            p.hint = String(localized: "Lay the printed board flat and point the iPhone at it. When the grid lies on the print, it is your board: confirm it. The board's numbers are printed on the sheet.")
+            p.hint = String(localized: "Lay the printed board flat and point the \(DeviceName.current) at it. Confirm the board when the grid lies on the print.")
+            p.more = String(localized: "The board's numbers are printed on the sheet.")
             p.live = kv(String(localized: "Board"), name) + "\n" + kv(String(localized: "Seen"), live)
-            p.primary = PanelAction(id: .confirmBoard, title: String(localized: "Board OK"), enabled: seen && corners >= 12)
-            p.secondary = [PanelAction(id: .changeBoard, title: String(localized: "Change board"))]
+            p.primary = PanelAction(id: .confirmBoard, title: String(localized: "Confirm Board"), enabled: seen && corners >= 12)
+            p.secondary = [PanelAction(id: .changeBoard, title: String(localized: "Change Board"))]
         case .focus:
             let d = camera.focusDiopters
             let state = camera.focusSettled ? String(localized: "settled") : String(localized: "focusing")
             let live = String(localized: "auto, \(state) · \(d.map { focusText($0) } ?? "?")")
             let calibratedAt = messages.double("k_focus").map { Float($0) }.flatMap { $0.isNaN ? nil : $0 }
             p.title = String(localized: "Focus")
-            p.hint = String(localized: "Hold the iPhone where you will scan from, about as far from the board as from the object, and wait until the picture is sharp. Lock the focus there; the saved calibration's focus is offered too, and it makes the camera step a short check.")
+            p.hint = String(localized: "Hold the \(DeviceName.current) at your scanning distance and wait until the picture is sharp. Then lock the focus.")
+            p.more = String(localized: "Hold it about as far from the board as from the object. A saved calibration's focus can be used instead: the camera step is then a short check.")
             p.live = kv(String(localized: "Focus"), live)
             if let calibratedAt { p.live += "\n" + kv(String(localized: "Calibrated"), focusText(calibratedAt)) }
             // not only once settled: some autofocus never reports it on a flat board
-            p.primary = PanelAction(id: .lockFocus, title: String(localized: "Lock focus"), enabled: d != nil)
+            p.primary = PanelAction(id: .lockFocus, title: String(localized: "Lock Focus"), enabled: d != nil)
             p.secondary = [backAction]
             if calibratedAt != nil {
-                p.secondary.append(PanelAction(id: .useCalibratedFocus, title: String(localized: "Use calibrated")))
+                p.secondary.append(PanelAction(id: .useCalibratedFocus, title: String(localized: "Use Saved Focus")))
             }
         case .camera:
             let rms = f(H.calibRms)
             // a calibration saved for this focus is checked; without one the check is a full calibration
             let saved = r?.flag(H.kOk) == true
-            p.title = String(localized: "Camera calibration")
+            p.title = String(localized: "Camera Calibration")
             p.hint = saved
-                ? String(localized: "A calibration for this focus is saved. Check it: Check, then tilt the iPhone slowly around the board for a few seconds. If it no longer fits, the step turns into a full calibration on its own.")
-                : String(localized: "Start, then move the iPhone slowly around the board: tilt it 30–45° to every side, near and far, so the board visits every part of the picture. It saves on its own.")
+                ? String(localized: "A calibration for this focus is saved. Tap Check, then tilt the \(DeviceName.current) slowly around the board for a few seconds.")
+                : String(localized: "Tap Start, then move the \(DeviceName.current) slowly around the board, near and far, tilted 30–45° to every side. It saves on its own.")
+            p.more = saved
+                ? String(localized: "If the saved calibration no longer fits, the step turns into a full calibration on its own.")
+                : String(localized: "Let the board visit every part of the picture.")
             p.live = kv(String(localized: "Views"), "\(n(H.calibCount)) / \(n(H.calibTarget))") + "\n"
                 + kv(String(localized: "Last fit"), rms.isNaN ? "-" : fmt("%.2f px", Double(rms))) + message("calib")
             p.progress = progress(H.calibCount, H.calibTarget)
@@ -1507,23 +1520,24 @@ enum CameraPermission { case unknown, granted, denied }
         case .laser:
             let rms = f(H.planeRms)
             let spread = fmt("%.2f", Double(f(H.planeSpread)))
-            p.title = String(localized: "Laser plane")
-            p.hint = String(localized: "Laser on, nothing on the board. Start, then sweep the stripe across the board, changing the iPhone's tilt and its distance (by 5 cm or more) between sweeps. The plane is checked on stripes it was not fitted to. The plane is fitted afresh on every launch: the laser mount may have moved.")
+            p.title = String(localized: "Laser Plane")
+            p.hint = String(localized: "Keep the board empty and the laser on. Tap Start, then sweep the stripe across the board at different tilts and distances.")
+            p.more = String(localized: "Change the distance by 5 cm or more between sweeps. The plane is checked on stripes it was not fitted to, and fitted afresh on every launch: the laser mount may have moved.")
             p.live = kv(String(localized: "Lines"), String(localized: "\(String(n(H.planeLines))) / \(String(n(H.planeTarget))) · spread \(spread)")) + "\n"
                 + kv(String(localized: "Last fit"), rms.isNaN ? "-" : fmt("%.2f mm", Double(rms))) + message("plane")
             p.progress = progress(H.planeLines, H.planeTarget)
             p.primary = PanelAction(id: .laserToggle, title: planeActive ? String(localized: "Pause") : String(localized: "Start"))
-            p.secondary = [backAction, PanelAction(id: .planeForce, title: String(localized: "Force fit"), enabled: planeActive && f(H.planeLines) >= 3)]
+            p.secondary = [backAction, PanelAction(id: .planeForce, title: String(localized: "Fit Now"), enabled: planeActive && f(H.planeLines) >= 3)]
         case .setup:
             fillSetupForm()
-            p.title = String(localized: "Scan setup")
-            p.primary = PanelAction(id: .startScanning, title: String(localized: "Start scanning"))
+            p.title = String(localized: "Scan Setup")
+            p.primary = PanelAction(id: .startScanning, title: String(localized: "Start Scanning"))
         case .scan:
             scanPanel(&p, r, st)
         case .done:
             p.title = String(localized: "Saved")
             p.hint = copyNote
-            p.primary = PanelAction(id: .newScan, title: String(localized: "New scan"))
+            p.primary = PanelAction(id: .newScan, title: String(localized: "New Scan"))
             if lastSaved?.ply != nil { p.secondary.append(PanelAction(id: .sharePly, title: String(localized: "Share PLY"))) }
             if lastSaved != nil { p.secondary.append(PanelAction(id: .shareZip, title: String(localized: "Share ZIP"))) }
         }
@@ -1544,7 +1558,7 @@ enum CameraPermission { case unknown, granted, denied }
             photos = String(localized: "\(String(r?.int(H.photoCount) ?? 0)) · \(Hud.photoStateLabel(photoState))")
         }
         // once a session is open the read-out is what matters; the colours are in the picture's legend
-        let intro = open || scanOn ? "" : String(localized: "Put the object on the board. Start, then sweep the laser over it and walk slowly around it, the board always in view.")
+        let intro = open || scanOn ? "" : String(localized: "Put the object on the board and tap Start. Sweep the laser over it while you walk slowly around it, the board always in view.")
         let confirmed = r?[H.cloudPoints] ?? Float.nan
         let pending = (r?[H.cloudRaw] ?? Float.nan) - confirmed
         let full = r?.flag(H.cloudFull) == true ? "\n\n" + String(localized: "Memory full: points in new places are no longer kept.") : ""
@@ -1568,7 +1582,7 @@ enum CameraPermission { case unknown, granted, denied }
             PanelAction(id: .finish, title: String(localized: "Finish"), enabled: open),
             PanelAction(id: .discard, title: String(localized: "Discard"), enabled: open, destructive: true),
         ]
-        if open, !noPhotos { p.secondary.append(PanelAction(id: .photoSnap, title: String(localized: "Photo now"))) }
+        if open, !noPhotos { p.secondary.append(PanelAction(id: .photoSnap, title: String(localized: "Photo Now"))) }
     }
 
     // MARK: The scan's setup
@@ -1781,7 +1795,7 @@ enum CameraPermission { case unknown, granted, denied }
                 let why = message.dropFirst(Self.refused.count).trimmingCharacters(in: .whitespaces)
                 let text = String(localized: "The scan session was not closed on the PC (\(why)), so it stays open here too. Try again once the PC is connected.")
                 self.status(text)
-                self.toast = text
+                self.say(text, .danger)
                 self.renderPanel()
                 return
             }
@@ -1858,7 +1872,7 @@ enum CameraPermission { case unknown, granted, denied }
         if s.photos > 0 { parts.append(ScanLibrary.photosText(s.photos)) }
         if s.names.contains("session.json") { parts.append("session.json") }
         let list = parts.joined(separator: ", ")
-        var text = String(localized: "Saved to \(s.relativeDir)/: \(list) (\(String(s.files)) files). scan.ply is the cloud in mm, Z up; the folder as a whole is a scan session that photogrammetry tools can import.\nYou find it in the Files app under On My iPhone → Easy Scanner, or share it from here.")
+        var text = String(localized: "Saved to \(s.relativeDir)/: \(list) (\(String(s.files)) files). scan.ply is the cloud in mm, Z up; the folder as a whole is a scan session that photogrammetry tools can import.\nYou find it in the Files app under On My \(DeviceName.current) → Easy Scanner, or share it from here.")
         for capture in s.captures {
             text += "\n" + String(localized: "Its raw data, to replay it on a computer: \(capture)/.")
         }
@@ -1871,7 +1885,7 @@ enum CameraPermission { case unknown, granted, denied }
         // the PC's engine keeps its session's files on the PC: the note says so
         if remote != nil {
             let note = String(localized: "The PC's engine closed the scan session; its files are on the PC.")
-            toast = why.isEmpty ? note : note + "\n" + why
+            say(why.isEmpty ? note : note + "\n" + why, .warning)
             return
         }
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
@@ -1880,14 +1894,16 @@ enum CameraPermission { case unknown, granted, denied }
             DispatchQueue.main.async {
                 guard let self else { return }
                 let note: String
+                var tone = Tone.warning
                 switch result {
                 case .success(let saved):
                     note = String(localized: "The scan session was closed and saved to \(saved.relativeDir).")
                 case .failure:
+                    tone = .danger
                     note = String(localized: "The scan session was closed; saving it failed, it stays in the app (\(dir.lastPathComponent)) and is offered at the next start.")
                 }
                 let reason = self.messages.string("photos")
-                self.toast = reason.isEmpty ? note : note + "\n" + reason
+                self.say(reason.isEmpty ? note : note + "\n" + reason, tone)
             }
         }
     }
@@ -1900,7 +1916,7 @@ enum CameraPermission { case unknown, granted, denied }
                 guard let self else { return }
                 switch result {
                 case .success(let zip): self.share = ShareRequest(urls: [zip])
-                case .failure(let error): self.toast = String(localized: "Could not share: \(error.localizedDescription)")
+                case .failure(let error): self.say(String(localized: "Could not share: \(error.localizedDescription)"), .danger)
                 }
             }
         }
@@ -1930,9 +1946,14 @@ enum CameraPermission { case unknown, granted, denied }
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             var saved = 0
             for dir in dirs where (try? SessionStore.finish(dir)) != nil { saved += 1 }
-            let count = String(saved)
+            let count = String(saved), total = String(dirs.count)
+            let all = saved == dirs.count
             DispatchQueue.main.async {
-                self?.toast = String(localized: "\(count) scan(s) saved in the Files app")
+                if all {
+                    self?.say(String(localized: "\(count) scan(s) saved in the Files app"), .success)
+                } else {
+                    self?.say(String(localized: "Saved \(count) of \(total) scans. The others stay in the app."), .danger)
+                }
             }
         }
     }
@@ -1964,7 +1985,7 @@ enum CameraPermission { case unknown, granted, denied }
                 motion: st.imu.wanted ? MotionSource.shared : nil, stills: photos)
             captureRef.value = capture
             if capture == nil {
-                toast = String(localized: "Keep raw data: the capture folder could not be made. The scan goes on without it.")
+                say(String(localized: "Keep raw data: the capture folder could not be made. The scan goes on without it."), .warning)
             }
         }
         if photos {
@@ -1982,7 +2003,7 @@ enum CameraPermission { case unknown, granted, denied }
             if message.hasPrefix("photos on") {
                 if self.photoSerial == serial, self.photoDir != nil { onOpen() }
             } else if self.photoSerial == serial, self.photoDir != nil {
-                self.toast = message
+                self.say(message, .danger)
                 OpenSessions.forgotten(dir)
                 self.endPhotos(discard: true)
             }
@@ -1996,14 +2017,14 @@ enum CameraPermission { case unknown, granted, denied }
             stopOnPc(dir) { [weak self] message in
                 self?.endPhotos()
                 OpenSessions.closed(dir)
-                self?.toast = message
+                self?.say(message)
             }
             return
         }
         engine?.command(.photosStop, nil) { [weak self] message in
             if let dir { OpenSessions.closed(dir) }
             self?.renderPanel()
-            self?.toast = message
+            self?.say(message, message.hasPrefix(Self.refused) ? .danger : .neutral)
         }
         endPhotos()
     }

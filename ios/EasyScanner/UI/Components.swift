@@ -360,7 +360,11 @@ struct ActionRow<Content: View>: View {
             if typeSize.isAccessibilitySize {
                 VStack(spacing: Theme.Spacing.m) { content }
             } else {
-                HStack(spacing: Theme.Spacing.m) { content }
+                // stacked too where a narrow panel would break the labels
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Theme.Spacing.m) { content }
+                    VStack(spacing: Theme.Spacing.m) { content }
+                }
             }
         }
     }

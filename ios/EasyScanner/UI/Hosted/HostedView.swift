@@ -9,7 +9,6 @@ struct HostedView: View {
     /// The scan screen's model when it is in reach: it has to give up the camera.
     @Environment(ScanModel.self) private var scan: ScanModel?
     @State private var cameras: [CameraInfo] = []
-    @State private var interfaces: [NetworkInterface] = []
     @State private var live = HostedLive()
     @State private var confirmingStop = false
 
@@ -41,25 +40,22 @@ struct HostedView: View {
 
     private var content: some View {
         GeometryReader { area in
-            // beside each other on a wide screen, so the preview stays in sight
-            if running && area.size.width > area.size.height {
-                HStack(spacing: 0) {
-                    VStack(spacing: Theme.Spacing.s) {
-                        HostedPreview(live: live)
-                    }
-                    .padding(Theme.Spacing.m)
-                    .frame(width: area.size.width * 0.5)
-                    form(withPreview: false)
+            // beside each other on a wide screen, so the preview stays in sight;
+            // one stack for both, so that the form keeps its place across a rotation
+            let beside = running && area.size.width > area.size.height
+            HStack(spacing: 0) {
+                if beside {
+                    HostedPreview(live: live)
+                        .padding(Theme.Spacing.m)
+                        .frame(width: area.size.width * 0.5)
                 }
-            } else {
-                form(withPreview: running)
+                form(withPreview: running && !beside)
             }
         }
         .background(Color(uiColor: .systemGroupedBackground))
         .navigationTitle("Hosted Mode")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { cameras = service.cameras }
-        .task { await watchInterfaces() }
         .task { await watchStream() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("screen-hosted")
@@ -69,8 +65,6 @@ struct HostedView: View {
         Form {
             switchSection
             if running { addressSection }
-            interfaceSection
-            cameraSection
             if running {
                 lockSection
                 if withPreview {
@@ -80,8 +74,10 @@ struct HostedView: View {
                             .listRowInsets(EdgeInsets())
                     }
                 }
-                if live.open { streamSection }
             }
+            interfaceSection
+            cameraSection
+            if running, live.open { streamSection }
             aboutSection
         }
     }
@@ -111,19 +107,14 @@ struct HostedView: View {
             }
             if on {
                 PrimaryActionButton(String(localized: "Stop"), symbol: "stop.fill") {
-                    // stopping ends what the PC is doing
-                    if service.recording != nil || live.open { confirmingStop = true } else { service.stop() }
+                    if service.stopEndsSomething { confirmingStop = true } else { service.stop() }
                 }
-                .confirmationDialog("Stop Hosted Mode?", isPresented: $confirmingStop, titleVisibility: .visible) {
-                    Button("Stop", role: .destructive) { service.stop() }
-                } message: {
-                    Text("The PC's recording or stream ends.")
-                }
+                .confirmsHostedStop($confirmingStop) { service.stop() }
             } else {
                 PrimaryActionButton(String(localized: "Start Serving the Camera"), symbol: "play.fill") { start() }
             }
         } footer: {
-            Text("A program on a PC controls this iPhone over the network: it locks the camera, takes stills, films and reads the motion sensors. While this is on, the app's own scan stands still.")
+            Text("A program on a PC controls this \(DeviceName.current) over the network: it locks the camera, takes stills, films and reads the motion sensors. While this is on, the app's own scan stands still.")
         }
     }
 
@@ -138,28 +129,35 @@ struct HostedView: View {
         } header: {
             Text("Address")
         } footer: {
-            Text("Enter this on the PC as the iPhone's address. Lock the camera, here or from the PC, before a scan.")
+            Text("Enter this on the PC as the \(DeviceName.current)'s address. Lock the camera, here or from the PC, before a scan.")
         }
     }
 
     private var interfaceSection: some View {
         Section {
-            Picker("Listen on", selection: Binding(get: { service.listenOn }, set: { service.listenOn = $0 })) {
-                ForEach(ListenOn.allCases) { choice in
-                    Text(verbatim: label(choice)).tag(choice)
-                }
+            NavigationLink {
+                ListenOnList()
+            } label: {
+                LabeledContent("Listen on", value: ListenOnList.name(service.listenOn))
             }
-            .pickerStyle(.navigationLink)
             .disabled(on)
         } header: {
             Text("Network")
         } footer: {
-            if on {
-                Text("Stop to choose another interface.")
-            } else if service.listenOn == .vpn || service.listenOn == .all {
-                Text("Everyone in the VPN can use the camera while the mode is on: there is no password.")
-            } else {
-                Text("Automatic uses Wi-Fi, without it the iPhone's hotspot or a cable.")
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                // the warning stays while the mode is on: that is when it matters
+                if service.listenOn == .vpn || service.listenOn == .all {
+                    Label {
+                        Text("Everyone in the VPN can use the camera while the mode is on: there is no password.")
+                    } icon: {
+                        Image(systemName: Tone.warning.symbol).foregroundStyle(Theme.warning)
+                    }
+                } else if service.listenOn == .automatic {
+                    Text("Automatic uses Wi-Fi, without it the \(DeviceName.current)'s hotspot or a cable.")
+                }
+                if on {
+                    Text("Stop to choose another interface.")
+                }
             }
         }
     }
@@ -248,7 +246,7 @@ struct HostedView: View {
     private var aboutSection: some View {
         Section {
             Label {
-                Text("There is no password: anyone who reaches the iPhone on the chosen interface can use the camera. It is never served over the cellular network.")
+                Text("There is no password: anyone who reaches the \(DeviceName.current) on the chosen interface can use the camera. It is never served over the cellular network.")
             } icon: {
                 Image(systemName: "lock.open.trianglebadge.exclamationmark")
                     .foregroundStyle(Theme.warning)
@@ -275,29 +273,6 @@ struct HostedView: View {
 
     private var chosenCamera: String {
         cameras.contains { $0.id == service.cameraId } ? service.cameraId : (cameras.first?.id ?? "")
-    }
-
-    private func label(_ choice: ListenOn) -> String {
-        let name: String
-        switch choice {
-        case .automatic: name = String(localized: "Automatic")
-        case .wifi: name = String(localized: "Wi-Fi")
-        case .hotspot: name = String(localized: "Personal Hotspot")
-        case .wired: name = String(localized: "Cable (USB, Ethernet)")
-        case .vpn: name = String(localized: "VPN")
-        case .all: return String(localized: "All interfaces")
-        }
-        let ips = LocalAddress.addresses(choice, of: interfaces)
-        return name + " · " + (ips.isEmpty ? String(localized: "not connected") : ips.joined(separator: ", "))
-    }
-
-    /// Networks come and go while the screen is open.
-    private func watchInterfaces() async {
-        while !Task.isCancelled {
-            let now = LocalAddress.interfaces()
-            if now != interfaces { interfaces = now }
-            try? await Task.sleep(for: .seconds(2))
-        }
     }
 
     private func label(_ camera: CameraInfo) -> String {
@@ -339,6 +314,73 @@ struct HostedView: View {
             next.take(service.screen, running: running)
             if next != live { live = next }
             try? await Task.sleep(for: .milliseconds(live.open ? 250 : 500))
+        }
+    }
+}
+
+/// The interfaces to listen on, each with its addresses below.
+private struct ListenOnList: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var interfaces: [NetworkInterface] = []
+
+    static func name(_ choice: ListenOn) -> String {
+        switch choice {
+        case .automatic: String(localized: "Automatic")
+        case .wifi: String(localized: "Wi-Fi")
+        case .hotspot: String(localized: "Personal Hotspot")
+        case .wired: String(localized: "Cable (USB, Ethernet)")
+        case .vpn: String(localized: "VPN")
+        case .all: String(localized: "All interfaces")
+        }
+    }
+
+    var body: some View {
+        List(ListenOn.allCases) { choice in
+            row(choice)
+        }
+        .navigationTitle("Listen On")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await watch() }
+    }
+
+    private func row(_ choice: ListenOn) -> some View {
+        let chosen = choice == HostedService.shared.listenOn
+        return Button {
+            HostedService.shared.listenOn = choice
+            dismiss()
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                    Text(verbatim: Self.name(choice))
+                        .foregroundStyle(.primary)
+                    if choice != .all {
+                        Text(verbatim: addresses(choice))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                }
+                Spacer()
+                if chosen {
+                    Image(systemName: "checkmark")
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+
+    private func addresses(_ choice: ListenOn) -> String {
+        let ips = LocalAddress.addresses(choice, of: interfaces)
+        return ips.isEmpty ? String(localized: "not connected") : ips.joined(separator: ", ")
+    }
+
+    /// Networks come and go while the list is open.
+    private func watch() async {
+        while !Task.isCancelled {
+            let now = LocalAddress.interfaces()
+            if now != interfaces { interfaces = now }
+            try? await Task.sleep(for: .seconds(2))
         }
     }
 }

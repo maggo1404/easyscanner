@@ -63,6 +63,9 @@ struct HostedAddress: View {
     var body: some View {
         Text(verbatim: url)
             .font(.title2.monospaced().weight(.semibold))
+            // one line, so that it can be read off and typed in one go
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
         Button {
@@ -98,5 +101,21 @@ struct HostedAddress: View {
         let large = small.transformed(by: CGAffineTransform(scaleX: 8, y: 8))
         guard let image = CIContext().createCGImage(large, from: large.extent) else { return nil }
         return UIImage(cgImage: image)
+    }
+}
+
+extension HostedService {
+    /// Stopping ends what the PC is doing: its recording or its stream.
+    var stopEndsSomething: Bool { recording != nil || (phase == .running && screen.now.open) }
+}
+
+extension View {
+    /// The question before a stop that ends what the PC is doing, at the button that asks it.
+    func confirmsHostedStop(_ asked: Binding<Bool>, stop: @escaping () -> Void) -> some View {
+        confirmationDialog("Stop Hosted Mode?", isPresented: asked, titleVisibility: .visible) {
+            Button("Stop", role: .destructive, action: stop)
+        } message: {
+            Text("The PC's recording or stream ends.")
+        }
     }
 }

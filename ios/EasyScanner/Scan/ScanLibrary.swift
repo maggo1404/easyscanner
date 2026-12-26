@@ -169,7 +169,7 @@ enum ScanLibrary {
         } else {
             what = String(localized: "the PLY file")
         }
-        return String(localized: "\(item.name): \(what) will be deleted from the iPhone. Nothing of it will be left unless you shared or copied it.")
+        return String(localized: "\(item.name): \(what) will be deleted from the \(DeviceName.current). Nothing of it will be left unless you shared or copied it.")
     }
 
     // MARK: Delete and share
@@ -179,7 +179,7 @@ enum ScanLibrary {
     static func delete(_ item: Item) throws {
         if let dir = item.dir {
             if OpenSessions.isOpen(dir.lastPathComponent) {
-                throw LibraryError(text: String(localized: "A scan is still open on this iPhone. Finish or discard it first."))
+                throw LibraryError(text: String(localized: "A scan is still open on this \(DeviceName.current). Finish or discard it first."))
             }
             if !SessionStore.delete(dir) {
                 throw LibraryError(text: String(localized: "Could not delete all of \(item.name)"))

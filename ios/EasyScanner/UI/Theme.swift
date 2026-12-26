@@ -58,6 +58,18 @@ enum Theme {
     }
 }
 
+/// "iPhone" or "iPad", for texts that mean the device itself. Read from the
+/// hardware's name, so that any thread may ask.
+enum DeviceName {
+    static let current: String = {
+        var u = utsname()
+        uname(&u)
+        let machine = withUnsafeBytes(of: &u.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+        let model = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? machine
+        return model.hasPrefix("iPad") ? "iPad" : "iPhone"
+    }()
+}
+
 extension UIColor {
     /// An opaque sRGB colour from 0xRRGGBB.
     convenience init(themeRGB v: UInt32) {

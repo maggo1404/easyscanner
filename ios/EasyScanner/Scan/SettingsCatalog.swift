@@ -214,11 +214,11 @@ enum SettingsCatalog {
 
     static var main: SettingsScreen {
         let laserColours = [
-            option("red", "Red / pink / magenta"),
+            option("red", "Red / Pink / Magenta"),
             option("green", "Green"),
-            option("auto", "Auto (both)"),
+            option("auto", "Auto (Both)"),
         ]
-        let boardItems = [link("screen_board", "Printed board", nil, .screen(boardId))]
+        let boardItems = [link("screen_board", "Printed Board", nil, .screen(boardId))]
         let laserItems = [
             toggle(SettingKey.laserEnabled, "Detect the laser stripe", "Off, the scanner only tracks the board"),
             choice(SettingKey.laserColor, "Laser colour", nil, laserColours),
@@ -226,11 +226,11 @@ enum SettingsCatalog {
         let photoItems = [
             toggle(SettingKey.photosWithScan, "Take photos during every scan",
                    "Posed full-resolution photos beside the laser cloud, for a textured mesh"),
-            link("screen_photos", "Photo timing", nil, .screen(photosId)),
+            link("screen_photos", "Photo Timing", nil, .screen(photosId)),
         ]
         let general = [
             toggle(SettingKey.imuEnabled, "Use the gyroscope",
-                   "Calibrates itself against the board while you turn the iPhone, then checks every board pose against the gyroscope and gravity and settles ambiguous ones"),
+                   "Calibrates itself against the board while you turn the \(DeviceName.current), then checks every board pose against the gyroscope and gravity and settles ambiguous ones"),
             toggle(SettingKey.ringMarkers, "Ring markers",
                    "Stick them on and around the object. The app maps them while the board is in view, then keeps scanning by them where the object hides the board"),
             toggle(SettingKey.expertMode, "Expert mode",
@@ -239,19 +239,19 @@ enum SettingsCatalog {
                    "Every scan also keeps what the sensors gave (film, motion sensors, photos, the engine's inputs) in a capture beside it (captures), to replay it on a computer. A few hundred MB a minute"),
         ]
         let hosted = [
-            link("node_open", "Let a PC control this iPhone",
-                 "A program on a PC on this Wi-Fi takes over the camera and the motion sensors: it locks the camera, takes stills, films and sees the preview",
+            link("node_open", "Let a PC control this \(DeviceName.current)",
+                 "A program on a PC takes over the camera and the motion sensors. You choose the network it connects over: Wi-Fi, hotspot, cable or VPN",
                  .hostedMode),
-            link("screen_hosted", "Connection", "The port the iPhone listens on", .screen(hostedId)),
+            link("screen_hosted", "Connection", "The port the \(DeviceName.current) listens on", .screen(hostedId)),
         ]
         let advanced = [
-            link("screen_camera", "Camera & exposure", "Back camera, focus lock, exposure", .screen(cameraId)),
-            link("screen_detector", "Detector & overlay", "Board and laser detection, the working volume, what the picture shows", .screen(detectorId)),
-            link("screen_gates", "Scan gates", "Which frames and points may enter the cloud; changed in expert mode", .screen(gatesId)),
-            link("screen_motion", "Motion sensors", "Gyroscope smoothing and sensor recording", .screen(motionId)),
+            link("screen_camera", "Camera & Exposure", "Back camera, focus lock, exposure", .screen(cameraId)),
+            link("screen_detector", "Detector & Overlay", "Board and laser detection, the working volume, what the picture shows", .screen(detectorId)),
+            link("screen_gates", "Scan Gates", "Which frames and points may enter the cloud; changed in expert mode", .screen(gatesId)),
+            link("screen_motion", "Motion Sensors", "Gyroscope smoothing and sensor recording", .screen(motionId)),
             link("screen_calibration", "Calibration", "How much the camera and laser calibrations collect", .screen(calibrationId)),
             link("screen_performance", "Performance", "Frame rate and analysis resolution", .screen(performanceId)),
-            link("screen_engine", "Engine", "Where the scan's engine runs: this iPhone, or a PC on this Wi-Fi", .screen(engineId)),
+            link("screen_engine", "Engine", "Where the scan's engine runs: this \(DeviceName.current), or a PC on this network", .screen(engineId)),
         ]
         let aboutItems = [link("screen_about", "About Easy Scanner", nil, .screen(aboutId))]
         return SettingsScreen(id: mainId, title: "Settings", sections: [
@@ -259,7 +259,7 @@ enum SettingsCatalog {
             SettingsSection(id: "laser", title: "Laser", items: laserItems),
             SettingsSection(id: "photos", title: "Photos", items: photoItems),
             SettingsSection(id: "general", title: "General", items: general),
-            SettingsSection(id: "hosted", title: "Hosted mode", items: hosted),
+            SettingsSection(id: "hosted", title: "Hosted Mode", items: hosted),
             SettingsSection(id: "advanced", title: "Advanced", items: advanced),
             SettingsSection(id: "about", title: "About", items: aboutItems),
         ])
@@ -277,7 +277,7 @@ enum SettingsCatalog {
         let markers = [
             number(SettingKey.boardDict, "Marker dictionary", "OpenCV's predefined ArUco dictionary", NumberSpec(integer: true, range: 0...21)),
         ]
-        return SettingsScreen(id: boardId, title: "Printed board", sections: [
+        return SettingsScreen(id: boardId, title: "Printed Board", sections: [
             SettingsSection(id: "grid", title: "Grid", items: grid),
             SettingsSection(id: "size", title: "Size", items: size),
             SettingsSection(id: "markers", title: "Markers",
@@ -288,9 +288,9 @@ enum SettingsCatalog {
 
     static var photoTiming: SettingsScreen {
         let triggers = [
-            option("both", "Interval or movement, whichever first"),
-            option("interval", "Every N seconds"),
-            option("motion", "On movement"),
+            option("both", "Interval or Movement, Whichever First"),
+            option("interval", "Every N Seconds"),
+            option("motion", "On Movement"),
         ]
         // only the chosen trigger's numbers count: the other one is sent as 0 = off
         let timed = SettingCondition.textIsNot(SettingKey.photoTrigger, "motion")
@@ -303,10 +303,10 @@ enum SettingsCatalog {
         ]
         let steady = [
             number(SettingKey.photoMaxSpeed, "Wait while moving faster than",
-                   "Motion blurs a photo: it waits until the iPhone is this steady", NumberSpec(unit: "mm/s", range: 0...100_000)),
+                   "Motion blurs a photo: it waits until the \(DeviceName.current) is this steady", NumberSpec(unit: "mm/s", range: 0...100_000)),
             number(SettingKey.photoMaxTurn, "Wait while turning faster than", nil, NumberSpec(unit: "°/s", range: 0...10_000)),
         ]
-        return SettingsScreen(id: photosId, title: "Photo timing", sections: [
+        return SettingsScreen(id: photosId, title: "Photo Timing", sections: [
             SettingsSection(id: "trigger", title: "Trigger", items: trigger),
             SettingsSection(id: "steadiness", title: "Steadiness", items: steady),
         ])
@@ -317,7 +317,7 @@ enum SettingsCatalog {
         let focus = [
             toggle(SettingKey.manualFocus, "Manual focus", "Lock the lens: a calibration only holds at the focus it was taken at"),
             slider(SettingKey.focusTenths, "Focus distance",
-                   "Tenths of a lens step: 0 is farthest, 10.0 nearest. iPhone gives no distance for them",
+                   "Tenths of a lens step: 0 is farthest, 10.0 nearest. The \(DeviceName.current) gives no distance for them",
                    0...100, enabledWhen: .isOn(SettingKey.manualFocus)),
         ]
         let manual = SettingCondition.isOn(SettingKey.manualExposure)
@@ -327,7 +327,7 @@ enum SettingsCatalog {
             slider(SettingKey.iso, "Sensitivity (ISO)", "Higher is brighter, and noisier", 50...3200, step: 50, enabledWhen: manual),
             slider(SettingKey.exposureComp, "Auto-exposure compensation", "In tenths of an EV; below 0 is darker", -40...40),
         ]
-        return SettingsScreen(id: cameraId, title: "Camera & exposure", note: "Back camera, focus lock, exposure", sections: [
+        return SettingsScreen(id: cameraId, title: "Camera & Exposure", note: "Back camera, focus lock, exposure", sections: [
             SettingsSection(id: "camera", title: "Camera", items: cameraItems),
             SettingsSection(id: "focus", title: "Focus", items: focus),
             SettingsSection(id: "exposure", title: "Exposure", items: exposure),
@@ -359,10 +359,10 @@ enum SettingsCatalog {
             toggle(SettingKey.drawVolume, "Working volume"),
             toggle(SettingKey.drawCloud, "Scan cloud"),
         ]
-        return SettingsScreen(id: detectorId, title: "Detector & overlay", sections: [
-            SettingsSection(id: "boardDetector", title: "Board detector", items: boardItems),
-            SettingsSection(id: "laserDetector", title: "Laser detector", items: laser),
-            SettingsSection(id: "volume", title: "Working volume", items: volume),
+        return SettingsScreen(id: detectorId, title: "Detector & Overlay", sections: [
+            SettingsSection(id: "boardDetector", title: "Board Detector", items: boardItems),
+            SettingsSection(id: "laserDetector", title: "Laser Detector", items: laser),
+            SettingsSection(id: "volume", title: "Working Volume", items: volume),
             SettingsSection(id: "overlay", title: "Overlay", items: overlay),
         ])
     }
@@ -384,11 +384,11 @@ enum SettingsCatalog {
             gate(SettingKey.gateMaxReprojPx, "Board fit error", "How far the detected corners may sit from the fitted pose",
                  NumberSpec(unit: "px RMS", bound: "≤", range: 0...1000)),
             gate(SettingKey.gateMinMargin, "Lead over the flipped pose",
-                 "How many times better the pose must fit than its mirror image; below 3 the view is ambiguous: tilt the iPhone",
+                 "How many times better the pose must fit than its mirror image; below 3 the view is ambiguous: tilt the \(DeviceName.current)",
                  NumberSpec(unit: "×", bound: "≥", range: 0...1000)),
             gate(SettingKey.gateMaxJumpMm, "Pose jump", "Against the motion predicted from the last quarter second",
                  NumberSpec(unit: "mm", bound: "≤", range: 0...10_000)),
-            gate(SettingKey.gateMaxSpeed, "Moving speed", "The rolling shutter skews the picture while the iPhone moves",
+            gate(SettingKey.gateMaxSpeed, "Moving speed", "The rolling shutter skews the picture while the \(DeviceName.current) moves",
                  NumberSpec(unit: "mm/s", bound: "≤", range: 0...100_000)),
             gate(SettingKey.gateMaxTurn, "Turning speed", nil, NumberSpec(unit: "°/s", bound: "≤", range: 0...10_000)),
             gate(SettingKey.gateRecoverFrames, "Steady frames after a rejected one", "A pose coming back from a flip wobbles for a few frames",
@@ -404,10 +404,10 @@ enum SettingsCatalog {
             gate(SettingKey.gateMinMass, "Faintest stripe peak", "The peak's response mass, in the detector's 1920-px units",
                  NumberSpec(bound: "≥", range: 0...1_000_000)),
         ]
-        return SettingsScreen(id: gatesId, title: "Scan gates", sections: [
+        return SettingsScreen(id: gatesId, title: "Scan Gates", sections: [
             SettingsSection(id: "locked", items: [locked]),
             SettingsSection(id: "gate", title: "Gate", items: main),
-            SettingsSection(id: "pose", title: "Board pose", items: pose),
+            SettingsSection(id: "pose", title: "Board Pose", items: pose),
             SettingsSection(id: "points", title: "Points", items: points),
         ])
     }
@@ -422,7 +422,7 @@ enum SettingsCatalog {
             toggle(SettingKey.imuRecord, "Record the motion sensors",
                    "Gyroscope and accelerometer into each scan session (imu.bin), for the reconstruction"),
         ]
-        return SettingsScreen(id: motionId, title: "Motion sensors", sections: [
+        return SettingsScreen(id: motionId, title: "Motion Sensors", sections: [
             SettingsSection(id: "gyroscope", title: "Gyroscope", items: gyroscope),
             SettingsSection(id: "recording", title: "Recording", items: recording),
         ])
@@ -441,7 +441,7 @@ enum SettingsCatalog {
     static var performance: SettingsScreen {
         let rates = [option(15, "15 fps"), option(24, "24 fps"), option(30, "30 fps"), option(60, "60 fps")]
         let sides = [
-            option(0, "Camera maximum"),
+            option(0, "Camera Maximum"),
             option(4000, "4000 px"),
             option(3264, "3264 px"),
             option(2560, "2560 px"),
@@ -458,19 +458,19 @@ enum SettingsCatalog {
             choice(SettingKey.maxLongSide, "Maximum resolution", "Where auto starts; the fixed size when auto is off", sides),
         ]
         return SettingsScreen(id: performanceId, title: "Performance", sections: [
-            SettingsSection(id: "frameRate", title: "Frame rate", items: rate),
+            SettingsSection(id: "frameRate", title: "Frame Rate", items: rate),
             SettingsSection(id: "resolution", title: "Resolution", items: resolution),
         ])
     }
 
     static var engine: SettingsScreen {
-        let message: LocalizedStringResource = "The PC's address on this Wi-Fi: an IP address, or a name ending in .local, then a colon and the port, which is 8090 when it is left out. For example 192.168.0.215:8090."
+        let message: LocalizedStringResource = "The PC's address on this network: an IP address, or a name ending in .local, then a colon and the port, which is 8090 when it is left out. For example 192.168.0.215:8090."
         var address = SettingItem(key: SettingKey.enginePc, title: "The PC's address",
                                   explanation: "The address easyscanner-host shows, on this network", kind: .text(message: message))
         address.enabledWhen = .isOn(SettingKey.engineOnPc)
         let items = [
             toggle(SettingKey.engineOnPc, "Run the engine on a PC",
-                   "Off: this iPhone runs the engine. On: the scan screen streams the camera and the motion sensors to easyscanner-host on a PC on this Wi-Fi, which runs the engine and writes the capture; the iPhone shows its results and keeps the calibrations it saves"),
+                   "Off: this \(DeviceName.current) runs the engine. On: the scan screen streams the camera and the motion sensors to easyscanner-host on a PC on this network, which runs the engine and writes the capture; the \(DeviceName.current) shows its results and keeps the calibrations it saves"),
             address,
         ]
         return SettingsScreen(id: engineId, title: "Engine", sections: [SettingsSection(id: "engine", title: "Engine", items: items)])
@@ -480,7 +480,7 @@ enum SettingsCatalog {
         let ports = NumberSpec(integer: true, range: 1024...65535)
         let items = [
             number(SettingKey.nodePort, "Port",
-                   "The port the iPhone listens on while a PC controls it, 1024 to 65535. The PC reaches the iPhone at http://, the iPhone's address, a colon and this port.",
+                   "The port the \(DeviceName.current) listens on while a PC controls it, 1024 to 65535. The PC reaches the \(DeviceName.current) at http://, the \(DeviceName.current)'s address, a colon and this port.",
                    ports),
             number(SettingKey.nodeStreamPort, "Stream port",
                    "The port a PC connects to for a live stream of the camera, 1024 to 65535. Never the port above: when they are the same, the next one is used.",

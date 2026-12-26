@@ -15,20 +15,20 @@ struct BoardPickerView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("The board you printed") {
+                Section("The Board You Printed") {
                     ForEach(model.boardPresets) { preset in
                         row(preset)
                     }
                 }
                 Section {
-                    NavigationLink("Another board") {
+                    NavigationLink("Another Board") {
                         CustomBoardView(model: model)
                     }
                 }
-                Section("Printing a board") {
+                Section("Printing a Board") {
                     Text("Print a board at 100 % (\u{201C}Actual size\u{201D}), never \u{201C}Fit to page\u{201D}, check the 100 mm scale bar with a ruler and glue the sheet flat onto something stiff.")
                     if let url = Self.boards {
-                        Link("Boards to print, A4 to A0 (PDF)", destination: url)
+                        Link("Boards to Print, A4 to A0 (PDF)", destination: url)
                     }
                 }
             }
@@ -72,6 +72,8 @@ private struct CustomBoardView: View {
     @State private var dict = 5
     @State private var problem: String?
     @State private var filled = false
+    /// The number pads have no return key: the keyboard gets a Done button.
+    @FocusState private var typing: Bool
 
     var body: some View {
         Form {
@@ -95,9 +97,14 @@ private struct CustomBoardView: View {
                 }
             }
         }
-        .navigationTitle("Another board")
+        .scrollDismissesKeyboard(.interactively)
+        .navigationTitle("Another Board")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { typing = false }
+            }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save", action: save)
             }
@@ -107,7 +114,9 @@ private struct CustomBoardView: View {
 
     private func field(_ title: LocalizedStringKey, _ text: Binding<String>, _ keyboard: UIKeyboardType) -> some View {
         LabeledContent(title) {
-            TextField(title, text: text)
+            // the row has the name already: no placeholder that repeats it
+            TextField(title, text: text, prompt: Text(verbatim: ""))
+                .focused($typing)
                 .keyboardType(keyboard)
                 .multilineTextAlignment(.trailing)
         }

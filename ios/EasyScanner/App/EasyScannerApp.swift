@@ -113,7 +113,7 @@ struct RootView: View {
             if copy.exists { try FileManager.default.removeItem(at: copy) }
             try FileManager.default.copyItem(at: url, to: copy)
         } catch {
-            model.toast = String(localized: "Could not open the file: \(error.localizedDescription)")
+            model.toast = ToastMessage(String(localized: "Could not open the file: \(error.localizedDescription)"), tone: .danger)
             return
         }
         // one cover at a time: an open one gives way first
