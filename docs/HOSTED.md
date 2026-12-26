@@ -27,9 +27,13 @@ against a phone.
 
 ## Transport
 
-- HTTP/1.1 on the phone's Wi-Fi IPv4 address and nowhere else, only while
+- HTTP/1.1 on the phone's Wi-Fi IPv4 address (an iPhone: the chosen
+  interface's) and nowhere else, only while
   the mode is on. Port 8080 unless Settings say another (1024–65535). The
-  listener follows the phone to another access point.
+  listener follows the phone to another access point. On an iPhone the
+  interface can be chosen on the hosted mode's screen (Wi-Fi, its hotspot, a
+  cable, a VPN, all of them), never the cellular network's. Only over the VPN
+  may a host have an address that is not a private one.
 - No credentials. Anyone on that network can use the camera while the mode
   is on.
 - Connections are kept alive. A host should hold one open: a new connection
@@ -105,7 +109,7 @@ A host recognises the phone by `/status` and polls it every few seconds.
 | `recording` | The open recording, `{"rec_id", "state"}`, or `null` |
 | `stream` | The open [stream](#stream-post-streamopen-post-streamclose), `{"stream_id", "connected"}` (`connected`: a host is on it now), or `null` |
 | `storage_free_bytes` | Free bytes on the phone's storage |
-| `device` | `battery_pct` (0–100), `charging`, `battery_temp_c`, `thermal` (Android's thermal status: `none`, `light`, `moderate`, `severe`, `critical`, `emergency`, `shutdown`). A value the phone does not give is left out. Also what the phone is, added within version 1: `manufacturer`, `model` (`Build.MANUFACTURER`, `Build.MODEL`) and `sdk_int` (`Build.VERSION.SDK_INT`), always present |
+| `device` | `battery_pct` (0–100), `charging`, `battery_temp_c`, `thermal` (Android's thermal status: `none`, `light`, `moderate`, `severe`, `critical`, `emergency`, `shutdown`). A value the phone does not give is left out. Also what the phone is, added within version 1: `manufacturer`, `model` (`Build.MANUFACTURER`, `Build.MODEL`) and `sdk_int` (`Build.VERSION.SDK_INT`), always present. An iPhone adds `platform` `ios`, and its `sdk_int` is iOS's major version |
 
 Code: `HostedApi.status()`, `HostedCamera2.state()`, `HostedCamera2.device()`;
 the version string in `HostedService.onStartCommand`.
@@ -722,7 +726,8 @@ a clock reference the host names, and logs them; the host fits the map.
 
 `clock` in `/record/open` is a full URL: `http://`; a host on the local
 network (an IPv4 address in 10/8, 172.16/12, 192.168/16, 169.254/16 or 127/8,
-`localhost`, or an mDNS name ending in `.local`); an optional port, path and
+`localhost`, or an mDNS name ending in `.local`; on an iPhone that serves a VPN
+also 100.64/10); an optional port, path and
 query; no user name, no fragment. Anything else is `400`.
 
 An mDNS name is resolved by the phone on the Wi-Fi network, and only an IPv4

@@ -259,8 +259,9 @@ Written once, at the open.
 | `session_id` | Device: the scan session made beside it ([SCAN_SESSION.md](SCAN_SESSION.md)), its folder's name, else `null`. A replay without a log names its scan's session so |
 | `notes` | Sentences for a person: what the writer had to give up, e.g. `no stills: the camera refused four outputs`. Not to be parsed; `[]` when nothing |
 
-`device`: `platform` (`android`; `ios` is reserved), `manufacturer` and
-`model` (`Build.MANUFACTURER`, `Build.MODEL`), `sdk` (`Build.VERSION.SDK_INT`),
+`device`: `platform` (`android` or `ios`), `manufacturer` and
+`model` (`Build.MANUFACTURER`, `Build.MODEL`; on iOS `Apple` and the hardware's
+name, e.g. `iPhone17,1`), `sdk` (`Build.VERSION.SDK_INT`; iOS's major version),
 `app_version` (as `/status` has it). A value the writer does not know is
 `null`: a hosted v1 phone does not say its model.
 
@@ -634,8 +635,12 @@ For later versions, not specified here. A v1 reader ignores them.
 - **Depth** (LiDAR on an iPhone, a phone's ToF sensor). The folder `depth/`,
   files `depth_NNNN.bin` with sidecars `depth_NNNN.json`, and the key `depth`
   of `capture.json` are reserved.
-- **iOS.** `device.platform` `ios`, and the clock names an iPhone needs for
-  `timestamp_source`, are reserved.
+
+On an iPhone every time is the host clock's (mach absolute time, which stops in
+sleep) in ns: camera, film and motion sensors share it. So `timestamp_source`
+is `realtime`, `video_timebase` `sensor` and `boot_minus_mono_ns` 0. iOS gives
+no focus distance: `focus_diopters` is a stand-in, `(1 - lensPosition) * 10`,
+which tells one focus from another and is no distance.
 
 ## Versioning
 

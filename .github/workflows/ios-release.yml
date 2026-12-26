@@ -1,0 +1,186 @@
+name: ios-release
+
+# Releases the iOS app: builds the unsigned IPA, publishes GitHub release
+# ios-v<version> with it (never marked "latest": that is the Android app's),
+# and lists it in ios/altsource.json on the default branch, which SideInstaller
+# reads. A version below 1.0 is a beta: a pre-release on GitHub, "Beta" in its
+# title. Without notes given, ios/release-notes/<version>.md is taken. Run it from Actions (version, notes) or push a tag ios-v<version>.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, e.g. 0.0.1 (released as ios-v0.0.1; below 1.0 as a beta)"
+        required: true
+        type: string
+      notes:
+        description: 'Release notes (Markdown), \n for a line break; empty: ios/release-notes/<version>.md'
+        required: false
+        type: string
+  push:
+    tags: ["ios-v*"]
+
+concurrency:
+  group: ios-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    permissions:
+      contents: write # the release and its tag
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      sha256: ${{ steps.publish.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # inputs and ref names reach the scripts through env only
+      - name: Check the version
+        id: meta
+        env:
+          VERSION_INPUT: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            version="${GITHUB_REF_NAME#ios-v}"
+          else
+            version="${VERSION_INPUT#ios-}"
+            version="${version#v}"
+          fi
+          if [[ ! "$version" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
+            echo "::error::The version must be up to three numbers, like 1.0.0"
+            exit 1
+          fi
+          if gh release view "ios-v$version" >/dev/null 2>&1; then
+            echo "::error::ios-v$version is released already"
+            exit 1
+          fi
+          if [ "$GITHUB_EVENT_NAME" != push ] &&
+             git ls-remote --exit-code --tags origin "refs/tags/ios-v$version" >/dev/null 2>&1; then
+            echo "::error::the tag ios-v$version exists on another commit; release it by pushing it, or delete it"
+            exit 1
+          fi
+          # what lists the release must be there before anything is published
+          gh api "repos/$GH_REPO/contents/ios/scripts/update-altsource.py" --silent || {
+            echo "::error::the default branch has no ios/scripts/update-altsource.py yet; merge the app first"
+            exit 1
+          }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Xcode 27
+        run: |
+          set -euo pipefail
+          app="$(ls -d /Applications/Xcode_27*.app | sort -V | tail -1)"
+          echo "DEVELOPER_DIR=$app/Contents/Developer" >> "$GITHUB_ENV"
+          DEVELOPER_DIR="$app/Contents/Developer" xcodebuild -version
+          # the shaders' compiler is a download of its own since Xcode 26
+          DEVELOPER_DIR="$app/Contents/Developer" xcodebuild -downloadComponent MetalToolchain
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: android/core
+          key: ios
+      - uses: actions/cache@v4
+        with:
+          path: ios/build/native/opencv2.framework
+          key: opencv-ios-${{ hashFiles('ios/scripts/build-native.sh') }}
+
+      - name: Build the unsigned IPA
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          ios/scripts/build-native.sh
+          ios/scripts/build-ipa.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EasyScanner-${{ steps.meta.outputs.version }}-unsigned
+          path: ios/build/EasyScanner.ipa
+          if-no-files-found: error
+
+      - name: Publish the release
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          ipa=ios/build/EasyScanner.ipa
+          notes="$RUNNER_TEMP/notes.md"
+          if [ -n "$NOTES" ]; then
+            printf '%s\n' "${NOTES//\\n/$'\n'}" > "$notes"
+          elif [ -f "ios/release-notes/$VERSION.md" ]; then
+            cp "ios/release-notes/$VERSION.md" "$notes"
+          else
+            {
+              echo "Easy Scanner for iOS $VERSION: unsigned IPA for SideInstaller or SideStore (iOS 27 or newer)."
+              echo
+              echo "Scanning on a real iPhone has not been verified yet."
+            } > "$notes"
+          fi
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            where=(--verify-tag)
+          else
+            where=(--target "$GITHUB_SHA")
+          fi
+          title="iOS $VERSION"
+          kind=(--latest=false)
+          if [[ "$VERSION" =~ ^0+(\.|$) ]]; then
+            title="$title Beta"
+            kind+=(--prerelease)
+          fi
+          gh release create "ios-v$VERSION" "$ipa" --title "$title" --notes-file "$notes" \
+            "${kind[@]}" "${where[@]}"
+          echo "sha256=$(shasum -a 256 "$ipa" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+  altsource:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # commit ios/altsource.json
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: List the release in ios/altsource.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+          VERSION: ${{ needs.release.outputs.version }}
+          SHA256: ${{ needs.release.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/ios-v$VERSION" > "$RUNNER_TEMP/release.json"
+          # someone else may push in between: start again from the branch as it is
+          for attempt in 1 2 3 4 5; do
+            git fetch --depth 1 origin "$BRANCH"
+            git reset --hard FETCH_HEAD
+            python3 ios/scripts/update-altsource.py --release-json "$RUNNER_TEMP/release.json" --sha256 "$SHA256"
+            if git diff --quiet -- ios/altsource.json; then
+              exit 0
+            fi
+            git commit -m "iOS $VERSION: list the release in altsource.json" -- ios/altsource.json
+            if git push origin "HEAD:$BRANCH"; then
+              exit 0
+            fi
+            sleep $((attempt * 5))
+          done
+          echo "::error::could not push ios/altsource.json to $BRANCH"
+          exit 1

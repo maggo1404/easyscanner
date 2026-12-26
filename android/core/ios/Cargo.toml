@@ -1,0 +1,13 @@
+[package]
+name = "easyscanner-ios"
+version = "0.1.0"
+edition = "2024"
+description = "EasyScanner's C bridge: easyscanner.h over easyscanner-engine, built as libeasyscanner_ios.a for the iOS app"
+
+[lib]
+name = "easyscanner_ios"
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+easyscanner-engine = { path = "../engine" }
+log = "0.4"

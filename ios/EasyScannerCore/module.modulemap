@@ -1,0 +1,6 @@
+// The engine's C API for Swift. It links nothing: the app adds the static
+// library itself, for a device only (the project's OTHER_LDFLAGS).
+module EasyScannerCore {
+    header "../../android/core/ios/include/easyscanner.h"
+    export *
+}
