@@ -8,19 +8,19 @@ struct SetupFormView: View {
 
     var body: some View {
         Form {
-            Section {
-                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                    Text(model.panel.kicker)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    if !titleInBar {
+            if !titleInBar {
+                Section {
+                    VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                        Text(model.panel.kicker)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
                         Text(model.panel.title)
                             .font(.title2.bold())
                             .accessibilityAddTraits(.isHeader)
                     }
                 }
+                .listRowBackground(Color.clear)
             }
-            .listRowBackground(Color.clear)
 
             Section {
                 Toggle("Photos", isOn: $model.setup.photos)

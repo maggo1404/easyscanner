@@ -88,7 +88,7 @@ struct ControlColumn: View {
         if !model.steps.isEmpty {
             StepStrip(model.steps) { model.selectStep($0) }
         }
-        header(model.panel.kicker)
+        header(kicker)
         if let status = model.statusText {
             Label(status, systemImage: "exclamationmark.triangle.fill")
                 .symbolRenderingMode(.multicolor)
@@ -140,6 +140,12 @@ struct ControlColumn: View {
             .font(.callout)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Left out where it only says again what the title or the steps say.
+    private var kicker: String {
+        let text = model.panel.kicker
+        return text == title || (titleInBar && !model.steps.isEmpty) ? "" : text
     }
 
     @ViewBuilder private func header(_ kicker: String) -> some View {
@@ -233,12 +239,17 @@ struct ControlColumn: View {
                 .confirmsHostedStop($askingStop) { stopHosted() }
                 PrimaryActionButton(String(localized: "Open Hosted Mode")) { open(.hosted) }
             } else {
-                if !typeSize.isAccessibilitySize {
-                    progressPanels
-                    if !model.showSetupForm { secondaryRow }
-                }
-                if let primary = model.panel.primary {
-                    primaryButton(primary)
+                if !typeSize.isAccessibilitySize { progressPanels }
+                if titleInBar {
+                    // beside the camera the height is short
+                    PackedActions(packed) { action in
+                        if action.id == model.panel.primary?.id { primaryButton(action) } else { secondaryButton(action) }
+                    }
+                } else {
+                    if !typeSize.isAccessibilitySize, !model.showSetupForm { secondaryRow }
+                    if let primary = model.panel.primary {
+                        primaryButton(primary)
+                    }
                 }
             }
         }
@@ -247,6 +258,10 @@ struct ControlColumn: View {
         // a button as wide as an iPad's panel is no easier to hit
         .frame(maxWidth: 500)
         .frame(maxWidth: .infinity)
+    }
+
+    private var packed: [PanelAction] {
+        (model.showSetupForm ? [] : model.panel.secondary) + (model.panel.primary.map { [$0] } ?? [])
     }
 
     @ViewBuilder private var secondaryRow: some View {

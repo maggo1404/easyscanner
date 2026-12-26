@@ -29,6 +29,7 @@ struct EasyScannerApp: App {
 #if targetEnvironment(simulator)
         if let screen = DemoScreens.requested {
             DemoRoot(model: model, screen: screen)
+                .preferredColorScheme(DemoScreens.dark ? .dark : .light)
         } else {
             standard
         }

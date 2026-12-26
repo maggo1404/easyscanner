@@ -247,17 +247,28 @@ struct ProgressPanel: View {
 
 // MARK: - Buttons
 
+extension EnvironmentValues {
+    /// Less tall buttons, still 44 points, where the height is short.
+    @Entry var lowActions = false
+    /// Labels keep to one line: for buttons side by side.
+    @Entry var oneLineActions = false
+}
+
 private struct ActionLabel: View {
     let title: String
     let symbol: String?
     let fullWidth: Bool
+    @Environment(\.lowActions) private var low
+    @Environment(\.oneLineActions) private var oneLine
 
     var body: some View {
         HStack(spacing: Theme.Spacing.s) {
             if let symbol { Image(systemName: symbol) }
-            Text(title).multilineTextAlignment(.center)
+            Text(title)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: oneLine, vertical: false)
         }
-        .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: 28)
+        .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: low ? 30 : 28)
     }
 }
 
@@ -272,6 +283,7 @@ struct PrimaryActionButton: View {
     private let action: () -> Void
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.onGlass) private var onGlass
+    @Environment(\.lowActions) private var low
 
     /// `tone` is `.accent`, or `.danger` for an action that destroys.
     init(_ title: String, symbol: String? = nil, tone: Tone = .accent, overCamera: Bool = false, fullWidth: Bool = true, action: @escaping () -> Void) {
@@ -297,7 +309,7 @@ struct PrimaryActionButton: View {
                 .fontWeight(.semibold)
                 .foregroundStyle(isEnabled ? (tone == .danger ? Theme.onDanger : Theme.onAccent) : Color.secondary)
         }
-        .controlSize(.large)
+        .controlSize(low ? .regular : .large)
         .tint(tone == .danger ? Theme.danger : Theme.accentFill)
     }
 }
@@ -312,6 +324,7 @@ struct SecondaryActionButton: View {
     private let action: () -> Void
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.onGlass) private var onGlass
+    @Environment(\.lowActions) private var low
 
     init(_ title: String, symbol: String? = nil, role: ButtonRole? = nil, overCamera: Bool = false, fullWidth: Bool = true, action: @escaping () -> Void) {
         self.title = title
@@ -335,13 +348,49 @@ struct SecondaryActionButton: View {
             ActionLabel(title: title, symbol: symbol, fullWidth: fullWidth)
                 .foregroundStyle(labelColor)
         }
-        .controlSize(.large)
+        .controlSize(low ? .regular : .large)
         .tint(role == .destructive ? Theme.danger : Theme.neutral)
     }
 
     private var labelColor: Color {
         if !isEnabled { return Color.secondary }
         return role == .destructive ? Theme.danger : Color.primary
+    }
+}
+
+/// All the actions of a panel that is short of height, the main one last: in
+/// one row, else in pairs, else stacked, the first that fits the width.
+struct PackedActions<Item: Identifiable, Label: View>: View {
+    private let items: [Item]
+    private let button: (Item) -> Label
+
+    init(_ items: [Item], @ViewBuilder button: @escaping (Item) -> Label) {
+        self.items = items
+        self.button = button
+    }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            row(items).environment(\.oneLineActions, true)
+            VStack(spacing: Theme.Spacing.s) {
+                ForEach(pairs, id: \.first?.id) { row($0) }
+            }
+            .environment(\.oneLineActions, true)
+            VStack(spacing: Theme.Spacing.s) {
+                ForEach(items) { button($0) }
+            }
+        }
+        .environment(\.lowActions, true)
+    }
+
+    private var pairs: [[Item]] {
+        stride(from: 0, to: items.count, by: 2).map { Array(items[$0..<min($0 + 2, items.count)]) }
+    }
+
+    private func row(_ items: [Item]) -> some View {
+        HStack(spacing: Theme.Spacing.s) {
+            ForEach(items) { button($0) }
+        }
     }
 }
 

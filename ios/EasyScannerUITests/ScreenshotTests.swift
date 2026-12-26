@@ -37,12 +37,14 @@ final class ScreenshotTests: XCTestCase {
         let orientations: [(String, UIDeviceOrientation)] = portraitToo
             ? [("landscape", .landscapeLeft), ("portrait", .portrait)]
             : [("landscape", .landscapeLeft)]
+        var light: [String: Double] = [:]
         for look in germanScreens.contains(screen) ? looks + [germanLook] : looks {
             for (orientationName, orientation) in orientations {
-                device.appearance = look.dark ? .dark : .light
                 device.orientation = orientation
                 let app = XCUIApplication()
                 app.launchArguments = ["-ui-demo", "-ui-screen", screen]
+                // XCUIDevice.appearance did nothing on the CI simulator
+                if look.dark { app.launchArguments.append("-ui-dark") }
                 if look.largeText {
                     app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXL"]
                 }
@@ -54,14 +56,32 @@ final class ScreenshotTests: XCTestCase {
                 XCTAssertTrue(marker.waitForExistence(timeout: 30), "screen-\(screen) did not appear")
                 // the rotation and the first frames of the demo settle
                 Thread.sleep(forTimeInterval: 1.5)
-                let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+                let shot = XCUIScreen.main.screenshot()
+                if look.name == "light", !look.german { light[orientationName] = brightness(shot.image) }
+                if look.dark, let day = light[orientationName] {
+                    XCTAssertLessThan(brightness(shot.image), day - 0.1, "\(screen): the dark picture is not dark")
+                }
+                let picture = XCTAttachment(screenshot: shot)
                 picture.name = "\(screen)-\(look.name)-\(orientationName)" + (look.german ? "-de" : "")
                 picture.lifetime = .keepAlways
                 add(picture)
                 app.terminate()
             }
         }
-        device.appearance = .light
         device.orientation = .portrait
+    }
+
+    /// The mean of the picture, 0 black to 1 white.
+    private func brightness(_ image: UIImage) -> Double {
+        let side = 32
+        var pixels = [UInt8](repeating: 0, count: side * side)
+        pixels.withUnsafeMutableBytes { bytes in
+            guard let picture = image.cgImage,
+                  let context = CGContext(data: bytes.baseAddress, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side,
+                                          space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return }
+            context.interpolationQuality = .medium
+            context.draw(picture, in: CGRect(x: 0, y: 0, width: side, height: side))
+        }
+        return Double(pixels.reduce(0) { $0 + Int($1) }) / Double(pixels.count * 255)
     }
 }

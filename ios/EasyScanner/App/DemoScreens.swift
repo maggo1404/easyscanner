@@ -10,6 +10,9 @@ enum DemoScreens {
     /// The sample session the viewer opens.
     private static let sample = "20261224-153012"
 
+    /// `-ui-dark`: the dark appearance, whatever the simulator has.
+    static var dark: Bool { ProcessInfo.processInfo.arguments.contains("-ui-dark") }
+
     static var requested: String? {
         let args = ProcessInfo.processInfo.arguments
         guard args.contains("-ui-demo"), let i = args.firstIndex(of: "-ui-screen"), i + 1 < args.count else { return nil }
