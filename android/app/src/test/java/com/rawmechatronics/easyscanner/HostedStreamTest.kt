@@ -20,6 +20,7 @@ import java.net.Socket
 import java.net.URL
 import java.nio.file.Files
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -48,16 +49,21 @@ class HostedStreamTest {
     private val toClose = CopyOnWriteArrayList<AutoCloseable>()
     /** Every socket the streams listened on, to ask whether they are closed. */
     private val listened = CopyOnWriteArrayList<ServerSocket>()
+    /** Ports picked and not opened yet. They stay bound until a stream takes them, so that no other socket gets one. */
+    private val reserved = ConcurrentHashMap<Int, ServerSocket>()
     @Volatile private var appScan = false
     private val streamPort = freePort()
     private var node = node(camera)
     private var base = serve(node)
 
-    private fun freePort(): Int = ServerSocket(0, 1, loopback).use { it.localPort }
+    private fun freePort(): Int = ServerSocket(0, 4, loopback).let {
+        reserved[it.localPort] = it
+        it.localPort
+    }
 
     private fun node(cam: HostedCamera, timing: StreamTiming = this.timing, port: Int = streamPort) = HostedApi(
         cam, store, appVersion = "0.7.0", recordings = recordings, streamPort = port,
-        streamSocket = { ServerSocket(it, 4, loopback).also { s -> listened += s } }, streamTiming = timing, appScanOpen = { appScan },
+        streamSocket = { (reserved.remove(it) ?: ServerSocket(it, 4, loopback)).also { s -> listened += s } }, streamTiming = timing, appScanOpen = { appScan },
     ).also { n -> toClose += AutoCloseable { n.close() } }
 
     private fun serve(n: HostedApi): String {
@@ -74,6 +80,7 @@ class HostedStreamTest {
             } catch (_: Exception) {
             }
         }
+        reserved.values.forEach { it.close() }
         store.deleteRecursively()
         recordings.deleteRecursively()
     }
