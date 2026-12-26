@@ -78,6 +78,9 @@ it in [`altsource.json`](altsource.json) on the default branch with a commit by
 have `ios/`, and accept that push; if only the listing failed, use **Re-run
 failed jobs** on that run.
 
+A version below 1.0 is a beta: a pre-release titled "iOS <version> Beta". Notes
+left empty come from `release-notes/<version>.md`, if there is one.
+
 ## Structure
 
 ```
