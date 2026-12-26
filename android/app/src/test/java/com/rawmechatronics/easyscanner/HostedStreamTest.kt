@@ -12,6 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.BufferedInputStream
 import java.io.IOException
+import java.net.BindException
 import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -20,10 +21,10 @@ import java.net.Socket
 import java.net.URL
 import java.nio.file.Files
 import java.security.MessageDigest
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import kotlin.random.Random
 
 /**
  * The hosted stream (`docs/STREAM.md`, "Hosted") over real HTTP and a real
@@ -49,21 +50,29 @@ class HostedStreamTest {
     private val toClose = CopyOnWriteArrayList<AutoCloseable>()
     /** Every socket the streams listened on, to ask whether they are closed. */
     private val listened = CopyOnWriteArrayList<ServerSocket>()
-    /** Ports picked and not opened yet. They stay bound until a stream takes them, so that no other socket gets one. */
-    private val reserved = ConcurrentHashMap<Int, ServerSocket>()
     @Volatile private var appScan = false
     private val streamPort = freePort()
     private var node = node(camera)
     private var base = serve(node)
 
-    private fun freePort(): Int = ServerSocket(0, 4, loopback).let {
-        reserved[it.localPort] = it
-        it.localPort
+    /**
+     * A free port below the ones the system hands out itself (from 32768 on
+     * Linux, 49152 elsewhere): no connection or port-0 socket can get it
+     * before the stream opens it, or between two streams.
+     */
+    private fun freePort(): Int {
+        while (true) {
+            val port = Random.nextInt(20_000, 32_000)
+            try {
+                return ServerSocket(port, 1, loopback).use { it.localPort }
+            } catch (_: BindException) {
+            }
+        }
     }
 
     private fun node(cam: HostedCamera, timing: StreamTiming = this.timing, port: Int = streamPort) = HostedApi(
         cam, store, appVersion = "0.7.0", recordings = recordings, streamPort = port,
-        streamSocket = { (reserved.remove(it) ?: ServerSocket(it, 4, loopback)).also { s -> listened += s } }, streamTiming = timing, appScanOpen = { appScan },
+        streamSocket = { ServerSocket(it, 4, loopback).also { s -> listened += s } }, streamTiming = timing, appScanOpen = { appScan },
     ).also { n -> toClose += AutoCloseable { n.close() } }
 
     private fun serve(n: HostedApi): String {
@@ -80,7 +89,6 @@ class HostedStreamTest {
             } catch (_: Exception) {
             }
         }
-        reserved.values.forEach { it.close() }
         store.deleteRecursively()
         recordings.deleteRecursively()
     }
@@ -319,6 +327,14 @@ class HostedStreamTest {
         assertEquals(200, r.code)
         assertTrue(r.json.isNull("stream_id"))
         assertEquals("closed", r.json.getString("state"))
+    }
+
+    @Test
+    fun aStreamOpensAgainOnItsPortRightAfterTheClose() {
+        repeat(100) {
+            open()
+            assertEquals(200, call("POST", "/stream/close", "{}").code)
+        }
     }
 
     @Test

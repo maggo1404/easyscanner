@@ -934,6 +934,26 @@ final class ListenOnTests: XCTestCase {
         XCTAssertTrue(admits("127.0.0.1", "127.0.0.1", .wifi))
     }
 
+    /// The next stream listens on the port of the one just closed.
+    func testAPortIsFreeRightAfterTheClose() throws {
+        let port = try TCPListener(port: 0).port
+        for round in 0..<100 {
+            let listener = try XCTUnwrap(try? TCPListener(port: port), "refused in round \(round)")
+            let waiting = expectation(description: "accept returned")
+            Thread.detachNewThread {
+                while let socket = listener.accept() { socket.close() }
+                waiting.fulfill()
+            }
+            if round % 2 == 0 { Thread.sleep(forTimeInterval: 0.002) }
+            listener.close()
+            // open at once: the thread above may still be on its way out
+            let next = try? TCPListener(port: port)
+            XCTAssertNotNil(next, "refused right after the close, round \(round)")
+            next?.close()
+            wait(for: [waiting], timeout: 5)
+        }
+    }
+
     func testClockInAVPN() {
         XCTAssertNil(LocalAddress.httpURL("http://100.101.1.3:9000/clock"))
         XCTAssertNotNil(LocalAddress.httpURL("http://100.101.1.3:9000/clock", vpn: true))
