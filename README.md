@@ -85,7 +85,8 @@ What you need:
 - A line laser (red or green). The clamp is drawn for a Ø21.6 mm laser
   pointer; `laser_d` in [`cad/models/ball_mount.py`](cad/models/ball_mount.py)
   fits it to yours (the first build used a Ø12 mm module).
-- A 16 × 13 × 1.5 mm aluminium U profile, about 120 mm — the scanner's frame.
+- A 16 × 13 × 1.5 mm aluminium U profile, about 120 mm — the scanner's frame
+  (or print the stand-in, see [cad/](cad/README.md)).
 - An M5 × 25 socket head cap screw and an M5 tap (for the ball).
 - The printed parts from [`cad/`](cad/README.md) (PLA is fine).
 - A ChArUco board printed flat on a stiff sheet — see [ChArUco boards](#charuco-boards).

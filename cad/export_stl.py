@@ -19,6 +19,7 @@ import flange_clip  # noqa: E402
 import laser_clamp_cross  # noqa: E402
 import phone_clamp_lower  # noqa: E402
 import phone_clamp_upper  # noqa: E402
+import printed_profile  # noqa: E402
 from mesh_solid import PARTS  # noqa: E402
 
 OUT = ROOT / 'export'
@@ -26,8 +27,8 @@ CLAMP_OUT = ROOT / 'phone-clamp' / 'export'
 STL = np.dtype([('normal', '<f4', (3,)), ('v', '<f4', (3, 3)), ('attr', '<u2')])
 
 
-def model(module, path):
-    shape = module.build({k: v['default'] for k, v in module.PARAMS.items()})
+def model(module, path, **params):
+    shape = module.build({**{k: v['default'] for k, v in module.PARAMS.items()}, **params})
     shape = shape.translate(cq.Vector(0, 0, -shape.BoundingBox().zmin))
     shape.exportStl(str(path), 0.01, 0.1)
 
@@ -65,4 +66,6 @@ if __name__ == '__main__':
     ball_mount_parts()
     model(laser_clamp_cross, OUT / 'ball_mount_laser_clamp_cross.stl')                    # boss down
     model(flange_clip, OUT / 'ball_mount_flange_clip.stl')                                # collet up, as built
+    model(printed_profile, OUT / 'profile_printed.stl')                                   # web down
+    model(flange_clip, OUT / 'ball_mount_flange_clip_printed_profile.stl', **flange_clip.PRINTED)
     print('\n'.join(sorted(str(p.relative_to(ROOT)) for p in (*OUT.glob('*.stl'), *CLAMP_OUT.glob('*.stl')))))

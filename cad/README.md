@@ -13,6 +13,7 @@ units are millimetres.
 | `models/ball_mount.py` | Ball-head laser mount: snap-on block with a collet, ball, nut, L-shaped clamp for the laser (Ø21.6 pointer; `laser_d`) |
 | `models/laser_clamp_cross.py` | The first laser clamp (laser across the screw axis) — an alternative to the L-shaped clamp, bore 12.0 |
 | `models/flange_clip.py` | A clip that grips one flange of a 16 × 13 U profile and carries the same collet — an alternative to the snap-on block, slides on from the profile's end; used in the [assembly](assembly/README.md) |
+| `models/printed_profile.py` | A printed stand-in for the aluminium profile, 120 mm: same outside, solid but for a U pocket at the laser end. Its 3 mm flanges need the matching clip, `flange_clip.PRINTED` (`export/ball_mount_flange_clip_printed_profile.stl`); the snap-on parts fit unchanged. Print it with 6 walls and 40 % infill |
 | `assembly/` | The whole scanner as STEP, FreeCAD and glTF, and the render script ([assembly/README.md](assembly/README.md)) |
 | `export/` | Our parts in print orientation (`export_stl.py`) |
 | `phone-clamp/` | The phone clamp — a remix of a third-party model, **under its own licence** ([phone-clamp/README.md](phone-clamp/README.md)) |
